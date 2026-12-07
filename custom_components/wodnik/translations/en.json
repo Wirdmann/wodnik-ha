@@ -46,5 +46,109 @@
       "invalid_mobile_targets": "Invalid notification recipients.",
       "no_mobile_targets": "Select at least one available phone."
     }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      },
+      "amount_due": {
+        "name": "Amount due"
+      },
+      "overpayment": {
+        "name": "Overpayment"
+      },
+      "last_sync": {
+        "name": "Last synchronization"
+      },
+      "invoices_count": {
+        "name": "Invoice count"
+      },
+      "payments_count": {
+        "name": "Payment count"
+      },
+      "invoices_latest_date": {
+        "name": "Latest invoice date"
+      },
+      "payments_latest_date": {
+        "name": "Latest payment date"
+      },
+      "invoices_latest_amount": {
+        "name": "Latest invoice amount"
+      },
+      "payments_latest_amount": {
+        "name": "Latest payment amount"
+      },
+      "invoices_month_total": {
+        "name": "Invoices this month"
+      },
+      "payments_month_total": {
+        "name": "Payments this month"
+      },
+      "invoices_previous_month_total": {
+        "name": "Invoices previous month"
+      },
+      "payments_previous_month_total": {
+        "name": "Payments previous month"
+      },
+      "invoices_year_total": {
+        "name": "Invoices this year"
+      },
+      "payments_year_total": {
+        "name": "Payments this year"
+      },
+      "invoices_previous_year_total": {
+        "name": "Invoices previous year"
+      },
+      "payments_previous_year_total": {
+        "name": "Payments previous year"
+      },
+      "cost_previous_month": {
+        "name": "IBO costs – previous month"
+      },
+      "cost_year": {
+        "name": "IBO costs – this year"
+      },
+      "meter_reading": {
+        "name": "Meter reading"
+      },
+      "meter_reading_date": {
+        "name": "Reading date"
+      },
+      "meter_legalization": {
+        "name": "Meter verification expiry"
+      },
+      "interval_usage": {
+        "name": "Latest interval consumption"
+      },
+      "interval_daily_average": {
+        "name": "Latest interval daily average"
+      },
+      "interval_days": {
+        "name": "Latest interval days"
+      },
+      "tariff_water": {
+        "name": "Water tariff"
+      },
+      "tariff_sewage": {
+        "name": "Sewage tariff"
+      },
+      "tariff_fixed": {
+        "name": "Fixed tariff"
+      },
+      "cost_structure": {
+        "name": "IBO cost structure"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "Outstanding payment"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh data"
+      }
+    }
   }
 }
