@@ -211,6 +211,9 @@
     "button": {
       "refresh": {
         "name": "Refresh data"
+      },
+      "test_notification": {
+        "name": "Send test notification"
       }
     }
   },
