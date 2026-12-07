@@ -46,6 +46,7 @@ def collect_snapshot(api):
         "synced": now,
         "balance": balance,
         "outstanding": outstanding,
+        "invoice_documents": invoices,
         "invoices": billing_history(invoices, today),
         "payments": billing_history(payments, today),
         "services": services,
