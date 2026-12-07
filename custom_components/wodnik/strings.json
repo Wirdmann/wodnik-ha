@@ -30,7 +30,7 @@
     "step": {
       "init": {
         "title": "Wodnik HA settings",
-        "description": "Meter reading reminders are optional. In shorter months, the selected day falls on the last day of the month. Sending reminders will become available when implementation is complete.",
+        "description": "Reminders are optional. In shorter months, the selected day falls on the last day of the month.",
         "data": {
           "scan_hours": "Refresh interval (hours)",
           "reading_reminder": "Meter reading reminders",
@@ -38,13 +38,21 @@
           "reading_time": "Reminder time",
           "reading_repeat": "Repeat every N days (0 = disabled)",
           "reading_stop": "Stop after detecting a new reading",
-          "mobile_targets": "Mobile notification targets"
+          "mobile_targets": "Mobile notification targets",
+          "notify_panel": "Home Assistant notifications",
+          "notify_mobile": "Mobile notifications",
+          "notify_new_invoice": "New invoice",
+          "remind_7": "Remind 7 days before payment is due",
+          "remind_3": "Remind 3 days before payment is due",
+          "remind_1": "Remind one day before payment is due",
+          "remind_overdue": "Overdue payment reminder"
         }
       }
     },
     "error": {
       "invalid_mobile_targets": "Invalid notification recipients.",
-      "no_mobile_targets": "Select at least one available phone."
+      "no_mobile_targets": "Select at least one available phone.",
+      "no_notification_channel": "Enable at least one notification channel."
     }
   },
   "entity": {
