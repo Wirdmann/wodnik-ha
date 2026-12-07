@@ -41,7 +41,7 @@ def test_incomplete_payments_rejected():
 
 def test_payment_threshold_and_deduplication():
     raw = {"amount_due": Decimal(20), "documents_on_page": [
-        ["FIK-3", "1.02.2025", "20.02.2025", "108", "20"],
+        ["FIK-3", "20.02.2025", "108", "20"],
     ]}
     rows = payment_positions(raw)
     assert rows is not None
