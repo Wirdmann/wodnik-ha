@@ -1,0 +1,10 @@
+"""Configuration constants for Wodnik HA."""
+DOMAIN = "wodnik"
+DEFAULT_SCAN_HOURS = 6
+CONF_SCAN_HOURS = "scan_hours"
+CONF_READING_REMINDER = "reading_reminder"
+CONF_READING_DAY = "reading_day"
+CONF_READING_TIME = "reading_time"
+CONF_READING_REPEAT = "reading_repeat"
+CONF_READING_STOP = "reading_stop"
+CONF_MOBILE_TARGETS = "mobile_targets"
