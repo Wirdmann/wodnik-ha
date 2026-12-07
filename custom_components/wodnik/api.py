@@ -118,6 +118,28 @@ def parse_rows(source, control, columns):
     return result
 
 
+def parse_outstanding_rows(table):
+    """Select by header, excluding checkbox and adaptive detail columns."""
+    header = table.select_one('tr[id$="DXHeadersRow0"]')
+    if header is None:
+        raise ParseError("Brak naglowkow naleznosci")
+    labels = [cell.get_text(" ", strip=True).casefold()
+              for cell in header.find_all("th", recursive=False)]
+    required = ("nr dokumentu", "termin płatności", "kwota należności", "pozostało do zapłaty")
+    if any(labels.count(label) != 1 for label in required):
+        raise ParseError("Nieznany uklad kolumn naleznosci")
+    indexes = [labels.index(label) for label in required]
+    rows = []
+    for row in table.select("tr"):
+        if "DXDataRow" not in row.get("id", ""):
+            continue
+        cells = row.find_all("td", recursive=False)
+        if len(cells) <= max(indexes):
+            raise ParseError("Niepelny wiersz naleznosci")
+        rows.append([cells[index].get_text(" ", strip=True) for index in indexes])
+    return rows
+
+
 def decode_callback(source, payload):
     """Parse both zero-length and nonzero ASP.NET validation envelopes."""
     source = source.lstrip("\ufeff").strip()
@@ -378,14 +400,7 @@ class WodnikClient:
         table = soup.select_one('[id$="gvNaleznosci_DXMainTable"]')
         if table is None:
             raise ParseError("Brak tabeli naleznosci")
-        rows = []
-        for row in table.select("tr"):
-            if "DXDataRow" not in row.get("id", ""):
-                continue
-            cells = [c.get_text(" ", strip=True) for c in row.find_all("td", recursive=False)]
-            if len(cells) < 5:
-                raise ParseError("Niepelny wiersz naleznosci")
-            rows.append(cells[:5])
+        rows = parse_outstanding_rows(table)
         amount_due = money(self._value(soup, "XDoZaplaty"))
         overpayment = money(self._value(soup, "XNadplata"))
         if amount_due < 0 or overpayment < 0:
