@@ -1,0 +1,69 @@
+"""Serialized cloud polling with atomic snapshots."""
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+import logging
+
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .api import AuthenticationError
+from .const import CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS
+from .history import billing_history, meter_history
+from .models import Invoice, Payment, Reading
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def collect_snapshot(api):
+    """Build a complete snapshot before publishing any updated entity values."""
+    now = datetime.now(ZoneInfo("Europe/Warsaw"))
+    today = now.date()
+    balance = api.get_balance()
+    outstanding = api.get_outstanding()
+    invoices = tuple(Invoice.from_row(row) for row in api.get_invoices())
+    payments = tuple(Payment.from_row(row) for row in api.get_payments())
+    services = {}
+    for service_id in api.discover_services():
+        detail = api.get_service(service_id)
+        if detail["meter"] is not None:
+            detail["history"] = meter_history(
+                Reading.from_row(row) for row in api.get_readings(service_id)
+            )
+        else:
+            detail["history"] = None
+        services[service_id] = detail
+    return {
+        "synced": now,
+        "balance": balance,
+        "outstanding": outstanding,
+        "invoices": billing_history(invoices, today),
+        "payments": billing_history(payments, today),
+        "services": services,
+    }
+
+
+class WodnikCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry, api):
+        super().__init__(
+            hass, _LOGGER, name="Wodnik HA", config_entry=entry,
+            update_interval=timedelta(hours=entry.options.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS)),
+        )
+        self.api = api
+        self._lock = asyncio.Lock()
+
+    async def _async_update_data(self):
+        async with self._lock:
+            try:
+                return await self.hass.async_add_executor_job(collect_snapshot, self.api)
+            except AuthenticationError:
+                raise ConfigEntryAuthFailed("Logowanie IBO nie powiodło się") from None
+            except Exception as err:
+                _LOGGER.warning("WODNIK_DIAG refresh_failed type=%s", type(err).__name__)
+                raise UpdateFailed("Nie udało się pobrać kompletu danych IBO") from None
+
+    async def async_close(self):
+        async with self._lock:
+            await self.hass.async_add_executor_job(self.api.close)
