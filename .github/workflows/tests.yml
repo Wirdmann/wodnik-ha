@@ -20,6 +20,83 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install requests beautifulsoup4 pytest
-      - run: python -m compileall -q custom_components tests
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m compileall -q custom_components tests tools
       - run: python -m pytest -q
+  ha-imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install "homeassistant==2026.12.0" requests beautifulsoup4 tzdata
+      - name: Check HA platform imports
+        run: |
+          python - <<'PY'
+          import importlib
+          for name in ("config_flow", "coordinator", "sensor", "binary_sensor", "button",
+                       "notifications", "notice_coordinator", "recorder_import", "diagnostics"):
+              importlib.import_module("custom_components.wodnik." + name)
+              print(name, "OK")
+          PY
+  release:
+    name: Publish numbered test release
+    needs: [tests, ha-imports]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: numbered-release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read version and notes
+        id: version
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          version = json.loads(Path("custom_components/wodnik/manifest.json").read_text())["version"]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+              raise SystemExit("Invalid version")
+          tag = "v" + version
+          readme = Path("README.md").read_text()
+          match = re.search(r"^### " + re.escape(tag) + r"[ \t]*\n(.*?)(?=^#{1,3} |\Z)", readme, re.M | re.S)
+          if not match or not match.group(1).strip():
+              raise SystemExit("Missing changelog")
+          Path(os.environ["RUNNER_TEMP"], "wodnik-release.md").write_text(
+              match.group(1).strip() + "\n\nTesty offline oraz import modułów HA zaliczone. Wydanie eksperymentalne; pełna instalacja i działanie w HA niezweryfikowane.\n"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("tag=" + tag, file=out)
+          PY
+      - name: Publish only tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "Newer commit; skip release."
+            exit 0
+          fi
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null
+          status=$?
+          set -e
+          case "$status" in
+            0) echo "Tag exists; no overwrite."; exit 0 ;;
+            2) ;;
+            *) exit 1 ;;
+          esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Wodnik HA $TAG" --notes-file "$RUNNER_TEMP/wodnik-release.md" --prerelease
