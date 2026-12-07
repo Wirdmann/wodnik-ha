@@ -7,7 +7,6 @@ async def async_setup_entry(hass, entry):
     from .coordinator import WodnikCoordinator
     from .notifications import WodnikNotifications
     from .notice_coordinator import NoticeCoordinator
-    from .recorder_import import WaterStatistics
 
     api = await hass.async_add_executor_job(
         WodnikClient, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD]
@@ -15,7 +14,10 @@ async def async_setup_entry(hass, entry):
     coordinator = WodnikCoordinator(hass, entry, api)
     notifications = WodnikNotifications(hass, entry, coordinator)
     coordinator.notifications = notifications
-    statistics = WaterStatistics(hass, entry, coordinator)
+    statistics = None
+    if entry.options.get('import_statistics', False):
+        from .recorder_import import WaterStatistics
+        statistics = WaterStatistics(hass, entry, coordinator)
     coordinator.statistics = statistics
     if entry.options.get('notify_notices', False):
         notifications.notice_coordinator = NoticeCoordinator(hass, entry)
@@ -28,9 +30,11 @@ async def async_setup_entry(hass, entry):
         if notifications.notice_coordinator is not None:
             await notifications.notice_coordinator.async_refresh()
         await notifications.async_start()
-        await statistics.async_start()
+        if statistics is not None:
+            await statistics.async_start()
     except BaseException:
-        await statistics.async_stop()
+        if statistics is not None:
+            await statistics.async_stop()
         await notifications.async_stop()
         await coordinator.async_close()
         raise
@@ -43,7 +47,8 @@ async def async_unload_entry(hass, entry):
         entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
     )
     if result:
-        await entry.runtime_data.statistics.async_stop()
+        if entry.runtime_data.statistics is not None:
+            await entry.runtime_data.statistics.async_stop()
         await entry.runtime_data.notifications.async_stop()
         await entry.runtime_data.async_close()
     return result
