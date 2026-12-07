@@ -142,7 +142,7 @@ class WodnikNotifications:
             if not options.get("notice_" + notice.kind, True):
                 continue
             title = "Wodnik – nowy komunikat o awarii" if notice.kind == "failure" else "Wodnik – nowe prace planowane"
-            message = re.sub(r"[<>\\[\\]`]", "", notice.title) + "\\nSprawdź szczegóły i aktualność komunikatu na stronie Wodnika."
+            message = re.sub(r"[<>\[\]`]", "", notice.title) + "\nSprawdź szczegóły i aktualność komunikatu na stronie Wodnika."
             await self._deliver("notice_" + notice.key, title, message, options, url=NOTICES_URL)
 
     async def _deliver(self, key, title, message, options, *, url=PORTAL):
