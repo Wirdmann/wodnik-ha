@@ -68,16 +68,15 @@ class Payment:
 @dataclass(frozen=True, slots=True)
 class Outstanding:
     number: str
-    issued: date
     due: date
     original: Decimal
     remaining: Decimal
 
     @classmethod
     def from_row(cls, row: Sequence[str]) -> Outstanding:
-        require_columns(row, 5)
-        return cls(row[0], parse_date(row[1]), parse_date(row[2]),
-                   parse_amount(row[3]), parse_amount(row[4]))
+        if len(row) != 4 or not row[0].strip():
+            raise DataError("Niepoprawny rekord naleznosci")
+        return cls(row[0], parse_date(row[1]), parse_amount(row[2]), parse_amount(row[3]))
 
     def is_overdue(self, today: date) -> bool:
         return self.remaining > ZERO and self.due < today
