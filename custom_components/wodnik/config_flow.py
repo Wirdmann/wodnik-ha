@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import voluptuous as vol
+import probatio as vol
+import re
 
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
@@ -149,6 +150,8 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 errors["base"] = "invalid_mobile_targets"
             elif defaults.get("notify_mobile") and not set(chosen).intersection(targets):
                 errors["base"] = "no_mobile_targets"
+            elif not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]", defaults.get(CONF_READING_TIME, "08:00:00")):
+                errors["base"] = "invalid_reading_time"
             elif len(defaults.get("notice_terms", "")) > 500:
                 errors["base"] = "notice_terms_too_long"
             elif defaults.get("notify_notices") and not any(t.strip() for t in defaults.get("notice_terms", "").split(",")):
@@ -186,8 +189,8 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 vol.Required(CONF_READING_DAY, default=defaults.get(CONF_READING_DAY, 1)):
                     selector.NumberSelector(selector.NumberSelectorConfig(
                         min=1, max=31, step=1, mode=selector.NumberSelectorMode.BOX)),
-                vol.Required(CONF_READING_TIME, default=defaults.get(CONF_READING_TIME, "08:00:00")):
-                    selector.TimeSelector(selector.TimeSelectorConfig(no_second=True)),
+                vol.Required(CONF_READING_TIME, default=defaults.get(CONF_READING_TIME, "08:00:00")[:5]):
+                    selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.TIME)),
                 vol.Required(CONF_READING_REPEAT, default=str(defaults.get(CONF_READING_REPEAT, 3))):
                     choices_selector([0, 1, 2, 3, 7], "reading_repeat"),
                 toggle(CONF_READING_STOP, True): bool,
