@@ -211,6 +211,9 @@
     "button": {
       "refresh": {
         "name": "Odśwież dane"
+      },
+      "test_notification": {
+        "name": "Wyślij powiadomienie testowe"
       }
     }
   },
