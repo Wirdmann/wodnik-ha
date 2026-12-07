@@ -34,8 +34,15 @@ def collect_snapshot(api):
             )
         else:
             detail["history"] = None
+        detail["cost_structure"] = api.get_cost_structure(service_id)
         services[service_id] = detail
+    previous_end = today.replace(day=1) - timedelta(days=1)
+    previous_start = previous_end.replace(day=1)
+    cost_previous_month = api.get_analysis(previous_start, previous_end)
+    cost_year = api.get_analysis(today.replace(month=1, day=1), today)
     return {
+        "cost_previous_month": cost_previous_month,
+        "cost_year": cost_year,
         "synced": now,
         "balance": balance,
         "outstanding": outstanding,
