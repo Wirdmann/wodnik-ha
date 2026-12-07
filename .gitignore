@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Lokalne testy i dane uwierzytelniające
+wodnik_test*.py
+.env
+.env.*
+secrets.yaml
+*.har
+*.log
+*.cookie
+*.cookies
+cookies*.json
+session*.json
+private/
+captures/
+
+# Home Assistant i edytory
+.storage/
+.homeassistant/
+.vscode/
+.idea/
