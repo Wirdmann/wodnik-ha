@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Połącz z IBO Wodnika",
+        "description": "Podaj kod klienta i hasło do Internetowego Biura Obsługi PWiK WODNIK.",
+        "data": {
+          "username": "Kod klienta",
+          "password": "Hasło"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ponowne uwierzytelnienie",
+        "data": {
+          "password": "Nowe hasło"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Nieprawidłowe dane logowania.",
+      "cannot_connect": "Nie udało się połączyć lub odczytać danych portalu.",
+      "no_services": "Nie wykryto usług."
+    },
+    "abort": {
+      "already_configured": "To konto jest już skonfigurowane.",
+      "reauth_successful": "Dane logowania zostały zaktualizowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ustawienia Wodnik HA",
+        "description": "Przypomnienia o samodzielnym zgłoszeniu odczytu są opcjonalne. W krótszych miesiącach wybrany dzień przypada na ostatni dzień miesiąca. Wysyłanie przypomnień zostanie udostępnione po zakończeniu implementacji.",
+        "data": {
+          "scan_hours": "Odstęp odświeżania (godziny)",
+          "reading_reminder": "Przypomnienia o odczycie wodomierza",
+          "reading_day": "Dzień miesiąca",
+          "reading_time": "Godzina przypomnienia",
+          "reading_repeat": "Ponawianie co ile dni (0 = wyłączone)",
+          "reading_stop": "Wstrzymaj po wykryciu nowego odczytu",
+          "mobile_targets": "Telefony do powiadomień"
+        }
+      }
+    },
+    "error": {
+      "invalid_mobile_targets": "Nieprawidłowi odbiorcy powiadomień.",
+      "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon."
+    }
+  }
+}
