@@ -30,27 +30,58 @@
     "step": {
       "init": {
         "title": "Wodnik HA settings",
-        "description": "Reminders are optional. In shorter months, the selected day falls on the last day of the month.",
-        "data": {
-          "scan_hours": "Refresh interval (hours)",
-          "reading_reminder": "Meter reading reminders",
-          "reading_day": "Day of month",
-          "reading_time": "Reminder time",
-          "reading_repeat": "Repeat every N days (0 = disabled)",
-          "reading_stop": "Stop after detecting a new reading",
-          "mobile_targets": "Mobile notification targets",
-          "notify_panel": "Home Assistant notifications",
-          "notify_mobile": "Mobile notifications",
-          "notify_new_invoice": "New invoice",
-          "remind_7": "Remind 7 days before payment is due",
-          "remind_3": "Remind 3 days before payment is due",
-          "remind_1": "Remind one day before payment is due",
-          "remind_overdue": "Overdue payment reminder",
-          "import_statistics": "Import consumption statistics to Recorder (experimental)",
-          "notify_notices": "Wodnik public notices",
-          "notice_failure": "Failure notices",
-          "notice_planned": "Planned work notices",
-          "notice_terms": "Streets and neighborhoods (comma separated)"
+        "description": "Expand a section to change its settings.",
+        "sections": {
+          "general": {
+            "name": "General",
+            "data": {
+              "scan_hours": "Data refresh interval"
+            }
+          },
+          "channels": {
+            "name": "Notification channels",
+            "data": {
+              "notify_panel": "Home Assistant notifications",
+              "notify_mobile": "Mobile notifications",
+              "mobile_targets": "Notification devices"
+            }
+          },
+          "billing": {
+            "name": "Invoices and payments",
+            "data": {
+              "notify_new_invoice": "New invoice",
+              "remind_7": "Remind 7 days before payment is due",
+              "remind_3": "Remind 3 days before payment is due",
+              "remind_1": "Remind one day before payment is due",
+              "remind_overdue": "Overdue payment reminder"
+            }
+          },
+          "reading": {
+            "name": "Meter readings",
+            "data": {
+              "reading_reminder": "Meter reading reminders",
+              "reading_day": "Day of month",
+              "reading_time": "Reminder time",
+              "reading_repeat": "Repeat reminder",
+              "reading_stop": "Stop after detecting a new reading"
+            },
+            "description": "Reminders are optional. In shorter months the last day is used."
+          },
+          "notices": {
+            "name": "Public notices",
+            "data": {
+              "notify_notices": "Wodnik public notices",
+              "notice_failure": "Failure notices",
+              "notice_planned": "Planned work notices",
+              "notice_terms": "Streets and neighborhoods (comma separated)"
+            }
+          },
+          "statistics": {
+            "name": "Historical statistics",
+            "data": {
+              "import_statistics": "Import consumption statistics to Recorder (experimental)"
+            }
+          }
         }
       }
     },
@@ -58,7 +89,9 @@
       "invalid_mobile_targets": "Invalid notification recipients.",
       "no_mobile_targets": "Select at least one available phone.",
       "no_notification_channel": "Enable at least one notification channel.",
-      "missing_notice_terms": "Enter at least one street or neighborhood name."
+      "missing_notice_terms": "Enter at least one street or neighborhood name.",
+      "no_notice_type": "Select at least one notice type.",
+      "notice_terms_too_long": "Street and neighborhood terms must be at most 500 characters."
     }
   },
   "entity": {
@@ -152,16 +185,50 @@
       },
       "cost_structure": {
         "name": "IBO cost structure"
+      },
+      "overdue_amount": {
+        "name": "Overdue amount"
+      },
+      "unpaid_count": {
+        "name": "Unpaid document count"
+      },
+      "next_due": {
+        "name": "Next payment due date"
+      },
+      "days_until_due": {
+        "name": "Days until next payment due"
       }
     },
     "binary_sensor": {
       "payment_due": {
         "name": "Outstanding payment"
+      },
+      "payment_overdue": {
+        "name": "Overdue payment"
       }
     },
     "button": {
       "refresh": {
         "name": "Refresh data"
+      }
+    }
+  },
+  "selector": {
+    "scan_hours": {
+      "options": {
+        "3": "Every 3 hours",
+        "6": "Every 6 hours",
+        "12": "Every 12 hours",
+        "24": "Every 24 hours"
+      }
+    },
+    "reading_repeat": {
+      "options": {
+        "0": "Do not repeat",
+        "1": "Every day",
+        "2": "Every 2 days",
+        "3": "Every 3 days",
+        "7": "Every 7 days"
       }
     }
   }
