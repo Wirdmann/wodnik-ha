@@ -19,3 +19,11 @@ Integracja jest projektowana jako narzędzie odczytowe. Nie wykonuje płatności
 Dane zużycia pochodzą z okresowych odczytów dostępnych w portalu, a nie z pomiaru na żywo. Analizy kosztów portalu mają charakter informacyjny.
 
 Projekt niezależny, niepowiązany z PWiK WODNIK. Instrukcja instalacji pojawi się po zakończeniu testów integracji.
+
+## Funkcje eksperymentalne
+
+- Komunikaty o awariach i pracach planowanych: opcjonalny odczyt publicznej strony Wodnika co 30 minut, z filtrem nazw ulic lub osiedli. Nowy komunikat nie oznacza potwierdzenia trwającej awarii. Pierwsze pobranie nie generuje powiadomień o starych wpisach.
+- Import do Recorder: opcjonalny, domyślnie wyłączony. Statystyki obejmują różnice pomiędzy rzeczywistymi odczytami. Godzina odczytu jest nieznana; przypisujemy początek dnia odczytu. Nie należy interpretować tych danych jako zużycia dziennego ani godzinowego. Przy niejednoznacznych okresach i zmianie wcześniej importowanej historii import jest wstrzymywany.
+- Diagnostyka nie zawiera danych logowania, identyfikatorów usług ani treści rozliczeń.
+
+Te funkcje wymagają potwierdzenia w działającym Home Assistant. Testy offline nie potwierdzają zapisu w Recorder ani dostarczenia powiadomień na urządzenia.
