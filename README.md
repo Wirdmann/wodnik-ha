@@ -2,7 +2,7 @@
 
 Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzystająca z Internetowego Biura Obsługi (IBO).
 
-**Status: pierwsza wersja eksperymentalna v0.1.0, przeznaczona do testów. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO. Działanie w Home Assistant wymaga jeszcze potwierdzenia.**
+**Status: wczesna wersja v0.1.1. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Powiadomienia i import statystyk nadal wymagają testów praktycznych.**
 
 ## Funkcje
 
@@ -30,9 +30,9 @@ Te funkcje wymagają potwierdzenia w działającym Home Assistant. Testy offline
 
 ## Instalacja testowa
 
-Wymagana deklarowana wersja Home Assistant Core: 2026.12.0 lub nowsza. Zrób kopię zapasową przed instalacją. Po opublikowaniu wydania dodaj repozytorium `https://github.com/Wirdmann/wodnik-ha` jako niestandardowe repozytorium integracji w HACS/Marketplace (jeśli ta funkcja jest dostępna). Alternatywnie skopiuj katalog `custom_components/wodnik` z wydania do katalogu konfiguracji HA i uruchom HA ponownie. Następnie wybierz Ustawienia → Urządzenia i usługi → Dodaj integrację → Wodnik HA i podaj kod klienta oraz hasło do IBO.
+Wymagana deklarowana wersja Home Assistant Core: 2026.12.0 lub nowsza. Zrób kopię zapasową przed instalacją. Dodaj repozytorium `https://github.com/Wirdmann/wodnik-ha` jako niestandardowe repozytorium integracji w HACS/Marketplace (jeśli ta funkcja jest dostępna). Alternatywnie skopiuj katalog `custom_components/wodnik` z wydania do katalogu konfiguracji HA i uruchom HA ponownie. Następnie wybierz Ustawienia → Urządzenia i usługi → Dodaj integrację → Wodnik HA i podaj kod klienta oraz hasło do IBO.
 
-Domyślnie odświeżanie co 6 godzin; przypomnienia, komunikaty i import statystyk są wyłączone. Najpierw sprawdź podstawowe encje, później włączaj dodatkowe funkcje osobno. Przy zgłaszaniu błędów nie publikuj haseł, cookies, identyfikatorów ani pełnych odpowiedzi portalu.
+Domyślnie odświeżanie co 6 godzin; przypomnienia, komunikaty i import statystyk są wyłączone. Ustawienia są podzielone na sekcje ogólne, kanały powiadomień, płatności, odczyty, komunikaty i statystyki. Najpierw sprawdź podstawowe encje, później włączaj dodatkowe funkcje osobno. Przy zgłaszaniu błędów nie publikuj haseł, cookies, identyfikatorów ani pełnych odpowiedzi portalu.
 
 ## Testy lokalne
 
@@ -45,6 +45,16 @@ python -m tools.live_check
 W Windows można użyć `py` zamiast `python`. Ostatnie polecenie wymaga konta IBO i nie zapisuje danych na dysku.
 
 ## Historia zmian
+
+### v0.1.1
+
+- Domyślne urządzenia: Wodnik – Rozliczenia i Wodnik – Wodomierz; przy wielu wodomierzach numeracja. Zachowano dotychczasowe identyfikatory urządzeń i encji oraz płaski format zapisanych opcji.
+- Pięć nowych encji: najbliższy termin płatności, dni do terminu (wartość ujemna po terminie), liczba niezapłaconych dokumentów, kwota przeterminowanych należności oraz czujnik zaległości. Przy nieuzgodnionej liście należności wartości są nieznane, nie zerowe. Dni do terminu aktualizowane są przy synchronizacji.
+- Zwykła należność nie jest już oznaczona klasą problemu. Problem oznacza wyłącznie przeterminowaną należność.
+- Średnie zużycie dobowe zaokrąglone do jednego miejsca, jednostki taryf na podstawie rozpoznanej jednostki IBO; bez przeliczania VAT.
+- Zwijane sekcje ustawień, wybór interwału i ponawiania z opisami, godzina bez sekund oraz wybór urządzeń do powiadomień.
+- Autorska ikona integracji, standardowe numerowane wydania GitHub oraz dodatkowe testy zgodności z bibliotekami HA.
+- Aktualizacja nie wymaga usuwania integracji. Istniejące nazwy nadane ręcznie pozostają w rejestrze HA. Wartości historyczne nie są przeliczane. Import statystyk pozostaje eksperymentalny i domyślnie wyłączony.
 
 ### v0.1.0
 
