@@ -6,7 +6,7 @@ import json
 import math
 import re
 import time
-from datetime import datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from urllib.parse import parse_qs, urlparse, urlsplit
 
@@ -363,3 +363,212 @@ class WodnikClient:
         if len(rows) != total:
             raise ParseError("Niepelna historia")
         return rows
+
+
+    def get_outstanding(self):
+        return self._recover(self._outstanding)
+
+    def _outstanding(self):
+        soup = BeautifulSoup(self._get("NiezaplaconePlatnosci.aspx").text, "html.parser")
+        table = soup.select_one('[id$="gvNaleznosci_DXMainTable"]')
+        if table is None:
+            raise ParseError("Brak tabeli naleznosci")
+        rows = []
+        for row in table.select("tr"):
+            if "DXDataRow" not in row.get("id", ""):
+                continue
+            cells = [c.get_text(" ", strip=True) for c in row.find_all("td", recursive=False)]
+            if len(cells) < 5:
+                raise ParseError("Niepelny wiersz naleznosci")
+            rows.append(cells[:5])
+        if not rows and "No data to display" not in table.get_text(" ", strip=True):
+            raise ParseError("Niepotwierdzona pusta lista naleznosci")
+        return {
+            "amount_due": money(self._value(soup, "XDoZaplaty")),
+            "overpayment": money(self._value(soup, "XNadplata")),
+            "balance": money(self._value(soup, "XSaldo")),
+            "status": self._value(soup, "XSaldoOpis"),
+            "documents_on_page": rows,
+        }
+
+    @staticmethod
+    def _value(soup, suffix, *, optional=False):
+        element = soup.select_one(f'[id$="_{suffix}"], [id="{suffix}"]')
+        if element is not None:
+            value = element.get_text(" ", strip=True)
+            if value:
+                return value
+        if optional:
+            return None
+        raise ParseError("Brak wymaganego pola: " + suffix)
+
+    @staticmethod
+    def _items(source, control=None):
+        if control:
+            start = re.search(r"'uniqueID'\s*:\s*'" + re.escape(control) + r"'", source)
+            if not start:
+                return []
+            source = source[start.end():]
+        matches = re.findall(r"'itemsInfo'\s*:\s*(\[\s*(?:\{.*?\}\s*,?\s*)*\])", source, re.DOTALL)
+        items = []
+        for match in matches:
+            try:
+                values = ast.literal_eval(match)
+            except (ValueError, SyntaxError):
+                continue
+            items.extend(item for item in values if isinstance(item, dict)
+                         and "value" in item and "text" in item)
+            if control:
+                break
+        return items
+
+    def discover_services(self):
+        return self._recover(self._discover_services)
+
+    def _discover_services(self):
+        object_control = PREFIX + "XListaObiekt"
+        service_control = PREFIX + "ctl00$PC_0$XListaFormul"
+        source = self._get("Posesje.aspx").text
+        objects = self._items(source, object_control + "$L")
+        if not objects:
+            raise ParseError("Nie rozpoznano listy posesji")
+        services = set()
+        for item in objects:
+            source = self._get("Posesje.aspx").text
+            soup = BeautifulSoup(source, "html.parser")
+            payload = form_payload(soup, "N3")
+            object_id = str(item["value"])
+            object_text = str(item["text"])
+            if not object_id.isascii() or not object_id.isdigit():
+                raise ParseError("Niepoprawny identyfikator posesji")
+            payload.update({
+                "__EVENTTARGET": object_control,
+                "__EVENTARGUMENT": "",
+                object_control: object_text,
+                object_control + "$State": state({"rawValue": object_text}),
+                object_control + "$L": object_id,
+                "XListaObiekt_VI": object_id,
+                TAB_CONTROL: state({"activeTabIndex": 1}),
+                service_control: "",
+                service_control + "$State": state({"rawValue": ""}),
+            })
+            response = self._post("Posesje.aspx", payload, redirects=True)
+            items = self._items(response.text, service_control + "$L")
+            for service in items:
+                identifier = str(service["value"])
+                if identifier.isascii() and identifier.isdigit():
+                    services.add(identifier)
+        if not services:
+            for item in self._items(self._get("Uslugi.aspx").text):
+                label = str(item["text"]).casefold()
+                identifier = str(item["value"])
+                if identifier.isascii() and identifier.isdigit() and (
+                    "wod/kan" in label or "wodomierz" in label
+                ):
+                    services.add(identifier)
+        if not services:
+            raise ParseError("Nie wykryto uslug")
+        return sorted(services)
+
+    @staticmethod
+    def _service_id(service_id):
+        if not isinstance(service_id, str) or not service_id.isascii() or not service_id.isdigit():
+            raise ParseError("Niepoprawny identyfikator uslugi")
+        return service_id
+
+    def get_service(self, service_id):
+        return self._recover(self._service, self._service_id(service_id))
+
+    def _service(self, service_id):
+        soup = BeautifulSoup(self._get("Uslugi.aspx?id=" + service_id).text, "html.parser")
+        tariffs = {}
+        for label, prefix in (("water", "XWoda"), ("sewage", "XScieki"), ("fixed", "XAbo")):
+            price = self._value(soup, prefix + "Cena", optional=True)
+            if price is not None:
+                tariffs[label] = {
+                    "price": money(price),
+                    "unit": self._value(soup, prefix + "JM", optional=True),
+                    "vat": self._value(soup, prefix + "VAT", optional=True),
+                    "tariff": self._value(soup, prefix + "PozCennika", optional=True),
+                }
+        number = self._value(soup, "XWodNr", optional=True)
+        meter = None
+        if number is not None:
+            try:
+                meter = {
+                    "number": number,
+                    "reading": money(self._value(soup, "XWodOdczytBiezacy")),
+                    "reading_date": datetime.strptime(self._value(soup, "XWodDataBiezaca"), "%d.%m.%Y").date(),
+                    "legalization_date": datetime.strptime(self._value(soup, "xWodDataLeg"), "%d.%m.%Y").date(),
+                    "range": self._value(soup, "XWodZakresLicz", optional=True),
+                }
+            except ValueError:
+                raise ParseError("Niepoprawna data wodomierza") from None
+        if meter is None and not tariffs:
+            raise ParseError("Nie rozpoznano szczegolow uslugi")
+        return {"service_id": service_id, "meter": meter, "tariffs": tariffs}
+
+    def _cost_json(self, endpoint, referer):
+        response = self._request("GET", endpoint, headers={
+            "Referer": BASE + referer,
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+        })
+        if is_login(response):
+            raise SessionExpired("Sesja wygasla")
+        self._check_status(response)
+        try:
+            values = response.json(parse_float=Decimal)
+            if not isinstance(values, list) or not values:
+                raise ValueError
+            result = {}
+            for item in values:
+                label = item["lab"]
+                amount = Decimal(str(item["val"]))
+                if not isinstance(label, str) or not label.strip() or label in result or not amount.is_finite():
+                    raise ValueError
+                result[label] = amount
+            return result
+        except (ValueError, TypeError, KeyError, ArithmeticError):
+            raise ParseError("Niepoprawne dane kosztow JSON") from None
+
+    def get_cost_structure(self, service_id):
+        return self._recover(self._cost_structure, self._service_id(service_id))
+
+    def _cost_structure(self, service_id):
+        referer = "KosztyFormula.aspx?id=" + service_id
+        self._get(referer)
+        return self._cost_json("wykresy/DaneKosztyFormula.aspx?id=" + service_id, referer)
+
+    @staticmethod
+    def _date_fields(payload, name, day):
+        calendar_date = day.strftime("%m/%d/%Y")
+        timestamp = int(datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp() * 1000)
+        payload[name] = day.strftime("%d.%m.%Y")
+        payload[name + "$State"] = state({
+            "rawValue": str(timestamp), "useMinDateInsteadOfNull": False, "validationState": "",
+        })
+        payload[name + "$C"] = state({
+            "visibleDate": calendar_date, "initialVisibleDate": calendar_date,
+            "selectedDates": [calendar_date],
+        })
+
+    def get_analysis(self, start, end):
+        if type(start) is not date or type(end) is not date or start > end:
+            raise ParseError("Niepoprawny zakres dat")
+        return self._recover(self._analysis, start, end)
+
+    def _analysis(self, start, end):
+        soup = BeautifulSoup(self._get("Analizy.aspx").text, "html.parser")
+        payload = form_payload(soup, "N6")
+        prefix = PREFIX + "ctl00$"
+        self._date_fields(payload, prefix + "xDataOd", start)
+        self._date_fields(payload, prefix + "xDataDo", end)
+        payload.update({"__EVENTTARGET": "", "__EVENTARGUMENT": "", prefix + "xOdswiez": "Odśwież"})
+        response = self._post("Analizy.aspx", payload, redirects=True)
+        soup = BeautifulSoup(response.text, "html.parser")
+        for name, expected in ((prefix + "xDataOd", start), (prefix + "xDataDo", end)):
+            field = soup.find("input", attrs={"name": name})
+            if field is None or field.get("value", "").strip() != expected.strftime("%d.%m.%Y"):
+                raise ParseError("Serwer nie potwierdzil zakresu dat")
+        return self._cost_json("wykresy/DaneAnalizy.aspx", "Analizy.aspx")
