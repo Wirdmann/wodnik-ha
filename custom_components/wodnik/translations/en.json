@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Wodnik IBO",
+        "description": "Enter the customer code and password for the WODNIK online customer portal.",
+        "data": {
+          "username": "Customer code",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "data": {
+          "password": "New password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid credentials.",
+      "cannot_connect": "Could not connect to or read the portal.",
+      "no_services": "No services found."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Credentials updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wodnik HA settings",
+        "description": "Meter reading reminders are optional. In shorter months, the selected day falls on the last day of the month. Sending reminders will become available when implementation is complete.",
+        "data": {
+          "scan_hours": "Refresh interval (hours)",
+          "reading_reminder": "Meter reading reminders",
+          "reading_day": "Day of month",
+          "reading_time": "Reminder time",
+          "reading_repeat": "Repeat every N days (0 = disabled)",
+          "reading_stop": "Stop after detecting a new reading",
+          "mobile_targets": "Mobile notification targets"
+        }
+      }
+    },
+    "error": {
+      "invalid_mobile_targets": "Invalid notification recipients.",
+      "no_mobile_targets": "Select at least one available phone."
+    }
+  }
+}
