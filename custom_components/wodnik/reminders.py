@@ -58,6 +58,8 @@ def payment_positions(outstanding):
     """Only trust a first-page list if its positive amounts reconcile."""
     try:
         rows = [Outstanding.from_row(row) for row in outstanding["documents_on_page"]]
+        if any(row.remaining < 0 or row.original < row.remaining for row in rows):
+            return None
         rows = [row for row in rows if row.remaining > 0]
         if sum((row.remaining for row in rows), 0) != outstanding["amount_due"]:
             return None
