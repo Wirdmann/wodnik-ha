@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 from .api import WodnikClient, AuthenticationError
@@ -96,56 +97,110 @@ class WodnikConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
+# Options remain flat in storage so existing configurations need no migration.
+OPTION_GROUPS = {
+    "general": (CONF_SCAN_HOURS,),
+    "channels": ("notify_panel", "notify_mobile", CONF_MOBILE_TARGETS),
+    "billing": ("notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue"),
+    "reading": (CONF_READING_REMINDER, CONF_READING_DAY, CONF_READING_TIME,
+                CONF_READING_REPEAT, CONF_READING_STOP),
+    "notices": ("notify_notices", "notice_failure", "notice_planned", "notice_terms"),
+    "statistics": ("import_statistics",),
+}
+
+
+def choices_selector(values, translation_key):
+    return selector.SelectSelector(selector.SelectSelectorConfig(
+        options=[str(v) for v in values], translation_key=translation_key,
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    ))
+
+
+def flatten_options(user_input):
+    result = {}
+    for group, keys in OPTION_GROUPS.items():
+        values = user_input.get(group, {})
+        for key in keys:
+            if key in values:
+                result[key] = values[key]
+    for key in (CONF_SCAN_HOURS, CONF_READING_DAY, CONF_READING_REPEAT):
+        if key in result:
+            result[key] = int(result[key])
+    if CONF_READING_TIME in result and len(result[CONF_READING_TIME]) == 5:
+        result[CONF_READING_TIME] += ":00"
+    return result
+
+
 class WodnikOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
-        options = self.config_entry.options
+        options = dict(self.config_entry.options)
         services = self.hass.services.async_services().get("notify", {})
         targets = sorted(name for name in services if name.startswith("mobile_app_"))
         previous = [name for name in options.get(CONF_MOBILE_TARGETS, [])
                     if isinstance(name, str) and name.startswith("mobile_app_")]
         choices = sorted(set(targets) | set(previous))
         errors = {}
+        defaults = options
         if user_input is not None:
-            chosen = user_input.get(CONF_MOBILE_TARGETS, [])
+            incoming = flatten_options(user_input)
+            defaults = {**options, **incoming}
+            chosen = defaults.get(CONF_MOBILE_TARGETS, [])
             if not isinstance(chosen, list) or len(chosen) > 20 or any(t not in choices for t in chosen):
                 errors["base"] = "invalid_mobile_targets"
-            elif user_input.get("notify_mobile") and not set(chosen).intersection(targets):
+            elif defaults.get("notify_mobile") and not set(chosen).intersection(targets):
                 errors["base"] = "no_mobile_targets"
-            elif user_input.get("notify_notices") and not any(t.strip() for t in user_input.get("notice_terms", "").split(",")):
+            elif defaults.get("notify_notices") and not any(t.strip() for t in defaults.get("notice_terms", "").split(",")):
                 errors["base"] = "missing_notice_terms"
-            elif any(user_input.get(k) for k in ("notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue", CONF_READING_REMINDER, "notify_notices")) and not (user_input.get("notify_panel") or user_input.get("notify_mobile")):
+            elif defaults.get("notify_notices") and not (defaults.get("notice_failure", True) or defaults.get("notice_planned", True)):
+                errors["base"] = "no_notice_type"
+            elif any(defaults.get(k) for k in (*OPTION_GROUPS["billing"], CONF_READING_REMINDER, "notify_notices")) and not (defaults.get("notify_panel", True) or defaults.get("notify_mobile")):
                 errors["base"] = "no_notification_channel"
             else:
                 return self.async_create_entry(data={
-                    **options, **user_input, CONF_MOBILE_TARGETS: sorted(set(chosen)),
+                    **defaults, CONF_MOBILE_TARGETS: sorted(set(chosen)),
                 })
-        defaults = user_input if user_input is not None else options
+
+        def toggle(key, default=False):
+            return vol.Required(key, default=defaults.get(key, default))
+
         fields = {
-            vol.Required("import_statistics", default=defaults.get("import_statistics", False)): bool,
-            vol.Required("notify_notices", default=defaults.get("notify_notices", False)): bool,
-            vol.Required("notice_failure", default=defaults.get("notice_failure", True)): bool,
-            vol.Required("notice_planned", default=defaults.get("notice_planned", True)): bool,
-            vol.Optional("notice_terms", default=defaults.get("notice_terms", "")): vol.All(str, vol.Length(max=500)),
-            vol.Required("notify_panel", default=defaults.get("notify_panel", True)): bool,
-            vol.Required("notify_mobile", default=defaults.get("notify_mobile", False)): bool,
-            **{vol.Required(key, default=defaults.get(key, False)): bool for key in (
-                "notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue"
-            )},
-            vol.Required(CONF_SCAN_HOURS, default=defaults.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS)):
-                vol.In([3, 6, 12, 24]),
-            vol.Required(CONF_READING_REMINDER, default=defaults.get(CONF_READING_REMINDER, False)): bool,
-            vol.Required(CONF_READING_DAY, default=defaults.get(CONF_READING_DAY, 1)):
-                vol.All(vol.Coerce(int), vol.Range(min=1, max=31)),
-            vol.Required(CONF_READING_TIME, default=defaults.get(CONF_READING_TIME, "08:00:00")):
-                selector.TimeSelector(),
-            vol.Required(CONF_READING_REPEAT, default=defaults.get(CONF_READING_REPEAT, 3)):
-                vol.In([0, 1, 2, 3, 7]),
-            vol.Required(CONF_READING_STOP, default=defaults.get(CONF_READING_STOP, True)): bool,
-            vol.Optional(CONF_MOBILE_TARGETS, default=defaults.get(CONF_MOBILE_TARGETS, previous)):
-                selector.SelectSelector(selector.SelectSelectorConfig(
-                    options=[{"value": t, "label": t.removeprefix("mobile_app_").replace("_", " ")
-                              + (" (offline)" if t not in targets else "")} for t in choices],
-                    multiple=True, mode=selector.SelectSelectorMode.DROPDOWN,
-                )),
+            "general": {
+                vol.Required(CONF_SCAN_HOURS, default=str(defaults.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS))):
+                    choices_selector([3, 6, 12, 24], "scan_hours"),
+            },
+            "channels": {
+                toggle("notify_panel", True): bool,
+                toggle("notify_mobile"): bool,
+                vol.Optional(CONF_MOBILE_TARGETS, default=defaults.get(CONF_MOBILE_TARGETS, previous)):
+                    selector.SelectSelector(selector.SelectSelectorConfig(
+                        options=[{"value": t, "label": t.removeprefix("mobile_app_").replace("_", " ")
+                                  + (" (offline)" if t not in targets else "")} for t in choices],
+                        multiple=True, mode=selector.SelectSelectorMode.DROPDOWN,
+                    )),
+            },
+            "billing": {toggle(key): bool for key in OPTION_GROUPS["billing"]},
+            "reading": {
+                toggle(CONF_READING_REMINDER): bool,
+                vol.Required(CONF_READING_DAY, default=defaults.get(CONF_READING_DAY, 1)):
+                    selector.NumberSelector(selector.NumberSelectorConfig(
+                        min=1, max=31, step=1, mode=selector.NumberSelectorMode.BOX)),
+                vol.Required(CONF_READING_TIME, default=defaults.get(CONF_READING_TIME, "08:00:00")):
+                    selector.TimeSelector(selector.TimeSelectorConfig(no_second=True)),
+                vol.Required(CONF_READING_REPEAT, default=str(defaults.get(CONF_READING_REPEAT, 3))):
+                    choices_selector([0, 1, 2, 3, 7], "reading_repeat"),
+                toggle(CONF_READING_STOP, True): bool,
+            },
+            "notices": {
+                toggle("notify_notices"): bool,
+                toggle("notice_failure", True): bool,
+                toggle("notice_planned", True): bool,
+                vol.Optional("notice_terms", default=defaults.get("notice_terms", "")):
+                    selector.TextSelector(selector.TextSelectorConfig()),
+            },
+            "statistics": {toggle("import_statistics"): bool},
         }
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields), errors=errors)
+        schema = vol.Schema({
+            vol.Required(group): section(vol.Schema(items), {"collapsed": group != "general"})
+            for group, items in fields.items()
+        })
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
