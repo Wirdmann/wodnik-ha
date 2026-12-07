@@ -15,9 +15,19 @@ from .history import readings_payload
 
 def device(entry, service_id=None):
     suffix = "account" if service_id is None else hashlib.sha256(service_id.encode()).hexdigest()[:16]
+    if service_id is None:
+        name = "Wodnik – Rozliczenia"
+    else:
+        services = entry.runtime_data.data["services"]
+        meters = sorted(sid for sid, detail in services.items() if detail.get("meter") is not None)
+        if service_id in meters:
+            name = "Wodnik – Wodomierz" + (f" {meters.index(service_id) + 1}" if len(meters) > 1 else "")
+        else:
+            other = sorted(set(services) - set(meters))
+            name = "Wodnik – Usługa" + (f" {other.index(service_id) + 1}" if len(other) > 1 else "")
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id + "_" + suffix)},
-        name="Wodnik HA" if service_id is None else "Wodnik – usługa " + suffix[:6],
+        name=name,
         manufacturer="PWiK WODNIK",
         configuration_url="https://ibo.wodnik.net.pl/client/Default.aspx",
         **({"via_device": (DOMAIN, entry.entry_id + "_account")} if service_id is not None else {}),
@@ -38,6 +48,27 @@ def interval(detail):
 def interval_value(detail, attr):
     latest = interval(detail)
     return getattr(latest, attr) if latest is not None else None
+
+
+def daily_average(detail):
+    value = interval_value(detail, "litres_per_day")
+    return value.quantize(Decimal("0.1")) if value is not None else None
+
+
+def tariff_unit(detail, kind):
+    value = tariff(detail, kind)
+    raw = str(value.get("unit") or "").strip().casefold() if value else ""
+    raw = raw.replace(" ", "").replace("³", "3")
+    if raw in ("m3", "m^3", "m.b.3"):
+        return "PLN/m³"
+    if raw in ("d", "doba", "dobę", "dzień", "dzien", "day", "dni"):
+        return "PLN/d"
+    return None
+
+
+def settlement_value(data, key):
+    settlement = data.get("settlement")
+    return settlement.get(key) if settlement is not None else None
 
 
 def interval_attributes(detail):
@@ -71,7 +102,7 @@ class WodnikSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, entry, key, getter, *, unit=None, device_class=None,
-                 service_id=None, attributes=None, diagnostic=False):
+                 service_id=None, attributes=None, diagnostic=False, precision=None):
         super().__init__(coordinator)
         self._service_id = service_id
         self._getter = getter
@@ -82,6 +113,7 @@ class WodnikSensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = device(entry, service_id)
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
+        self._attr_suggested_display_precision = precision
         if diagnostic:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -118,6 +150,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
              attributes=lambda d: {"status": d["balance"]["status"], "date": d["balance"]["date"].isoformat()})
     currency("amount_due", lambda d: d["outstanding"]["amount_due"])
     currency("overpayment", lambda d: d["outstanding"]["overpayment"])
+    currency("overdue_amount", lambda d: settlement_value(d, "overdue_amount"))
+    add("unpaid_count", lambda d: settlement_value(d, "count"))
+    add("next_due", lambda d: settlement_value(d, "next_due"), device_class=SensorDeviceClass.DATE)
+    add("days_until_due", lambda d: settlement_value(d, "days_until_due"), unit="d")
     add("last_sync", lambda d: d["synced"], device_class=SensorDeviceClass.TIMESTAMP, diagnostic=True)
     for group in ("invoices", "payments"):
         add(group + "_count", lambda d, g=group: d[g].count)
@@ -145,11 +181,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
                     service_id=sid, device_class=SensorDeviceClass.DATE, diagnostic=True)
                 add("interval_usage", lambda d: interval_value(d, "volume"), service_id=sid, unit="m³",
                     device_class=SensorDeviceClass.WATER, attributes=interval_attributes)
-                add("interval_daily_average", lambda d: interval_value(d, "litres_per_day"),
-                    service_id=sid, unit="L/d")
+                add("interval_daily_average", daily_average,
+                    service_id=sid, unit="L/d", precision=1)
                 add("interval_days", lambda d: interval_value(d, "days"), service_id=sid, unit="d")
             for kind in ("water", "sewage", "fixed"):
                 add("tariff_" + kind, lambda d, k=kind: tariff_value(d, k), service_id=sid,
+                    unit=tariff_unit(detail, kind), precision=2,
                     attributes=lambda d, k=kind: tariff_attributes(d, k))
             currency("cost_structure", lambda d: cost_total(d.get("cost_structure")),
                      attributes=lambda d: cost_attributes(d.get("cost_structure")), service_id=sid)
