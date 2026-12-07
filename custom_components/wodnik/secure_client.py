@@ -88,7 +88,7 @@ def checked_post(path, body):
             import re
             valid = (one("__CALLBACKID") == controls.get(path)
                      and not one("__EVENTTARGET")
-                     and re.fullmatch(r"c\\d+:KV\\|\\d+;.*;CT\\|2;\\{\\};GB\\|\\d+;12\\|PAGERONCLICK\\d+\\|PN\\d+;", one("__CALLBACKPARAM")) is not None)
+                     and re.fullmatch(r"c\d+:KV\|\d+;.*;CT\|2;\{\};GB\|\d+;12\|PAGERONCLICK\d+\|PN\d+;", one("__CALLBACKPARAM")) is not None)
         if not valid:
             raise ValueError
     except (ValueError, UnicodeError, TypeError):
