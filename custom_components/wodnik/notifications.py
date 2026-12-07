@@ -6,9 +6,11 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 import logging
 import re
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
@@ -31,6 +33,7 @@ class WodnikNotifications:
         self.stopped = False
         self.unsubscribers = []
         self.notice_coordinator = None
+        self._last_test = None
 
     async def async_start(self):
         saved = await self.store.async_load()
@@ -145,27 +148,57 @@ class WodnikNotifications:
             message = re.sub(r"[<>\[\]`]", "", notice.title) + "\nSprawdź szczegóły i aktualność komunikatu na stronie Wodnika."
             await self._deliver("notice_" + notice.key, title, message, options, url=NOTICES_URL)
 
+    async def async_test_notification(self):
+        """Use the configured delivery channels without consuming real events."""
+        if self.stopped:
+            raise HomeAssistantError("Integracja Wodnik jest zatrzymywana.")
+        options = dict(self.entry.options)
+        if not (options.get("notify_panel", True) or options.get("notify_mobile", False)):
+            raise HomeAssistantError("Włącz przynajmniej jeden kanał powiadomień Wodnik.")
+        if self._last_test is not None and monotonic() - self._last_test < 15:
+            raise HomeAssistantError("Powiadomienie testowe można wysłać co 15 sekund.")
+        self._last_test = monotonic()
+        sent, failed = await self._deliver(
+            "test", "Wodnik HA – powiadomienie testowe",
+            "To jest wiadomość testowa. Nie dotyczy faktury, płatności ani awarii. "
+            "Sprawdź, czy dotarła na wszystkie wybrane urządzenia.",
+            options,
+        )
+        if failed or not sent:
+            raise HomeAssistantError(
+                f"Test powiadomień: wywołania przyjęte: {sent}, nieudane lub niedostępne: {failed}. "
+                "Sprawdź ustawienia kanałów i urządzeń."
+            )
+
     async def _deliver(self, key, title, message, options, *, url=PORTAL):
+        """Return accepted and failed service-call counts, not push delivery receipts."""
+        sent = failed = 0
         tag = "wodnik_" + self.entry.entry_id + "_" + sha256(key.encode()).hexdigest()[:24]
         if options.get("notify_panel", True):
             try:
-                await self.hass.services.async_call(
+                await asyncio.wait_for(self.hass.services.async_call(
                     "persistent_notification", "create",
                     {"title": title, "message": message + "\n\n[Strona Wodnika](" + url + ")",
                      "notification_id": tag}, blocking=True,
-                )
+                ), timeout=10)
+                sent += 1
             except Exception:
+                failed += 1
                 _LOGGER.warning("WODNIK_DIAG panel_notification_failed")
 
         if not options.get("notify_mobile", False):
-            return
+            return sent, failed
         available = self.hass.services.async_services().get("notify", {})
         targets = options.get("mobile_targets", [])
-        if not isinstance(targets, list):
-            return
-        for target in sorted(set(t for t in targets if isinstance(t, str)
-                                 and re.fullmatch(r"mobile_app_[a-z0-9_]+", t)))[:20]:
+        if not isinstance(targets, list) or not targets:
+            return sent, failed + 1
+        valid = sorted(set(t for t in targets if isinstance(t, str)
+                           and re.fullmatch(r"mobile_app_[a-z0-9_]+", t)))
+        if len(valid) != len(targets) or len(valid) > 20:
+            return sent, failed + 1
+        for target in valid:
             if target not in available:
+                failed += 1
                 continue
             try:
                 await asyncio.wait_for(self.hass.services.async_call(
@@ -173,5 +206,8 @@ class WodnikNotifications:
                     {"title": title, "message": message, "data": {"tag": tag, "url": url, "clickAction": url}},
                     blocking=True,
                 ), timeout=10)
+                sent += 1
             except Exception:
+                failed += 1
                 _LOGGER.warning("WODNIK_DIAG mobile_notification_failed")
+        return sent, failed
