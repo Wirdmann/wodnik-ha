@@ -91,7 +91,8 @@
       "no_notification_channel": "Włącz przynajmniej jeden kanał powiadomień.",
       "missing_notice_terms": "Podaj przynajmniej jedną nazwę ulicy lub osiedla.",
       "no_notice_type": "Wybierz przynajmniej jeden typ komunikatów.",
-      "notice_terms_too_long": "Nazwy ulic i osiedli mogą mieć łącznie najwyżej 500 znaków."
+      "notice_terms_too_long": "Nazwy ulic i osiedli mogą mieć łącznie najwyżej 500 znaków.",
+      "invalid_reading_time": "Podaj poprawną godzinę i minutę."
     }
   },
   "entity": {
