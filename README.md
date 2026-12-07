@@ -2,7 +2,7 @@
 
 Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzystająca z Internetowego Biura Obsługi (IBO).
 
-**Status: wczesna wersja v0.1.1. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Powiadomienia i import statystyk nadal wymagają testów praktycznych.**
+**Status: wczesna wersja v0.1.2. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Powiadomienia i import statystyk nadal wymagają testów praktycznych.**
 
 ## Funkcje
 
@@ -45,6 +45,13 @@ python -m tools.live_check
 W Windows można użyć `py` zamiast `python`. Ostatnie polecenie wymaga konta IBO i nie zapisuje danych na dysku.
 
 ## Historia zmian
+
+### v0.1.2
+
+- Nowy przycisk `Wyślij powiadomienie testowe` w urządzeniu Wodnik – Rozliczenia. Korzysta wyłącznie z zapisanych kanałów i wybranych odbiorców. Nie wysyła żądań do IBO, nie zmienia historii rozliczeń ani stanu przypomnień.
+- Informacja o nieudanych lub niedostępnych wywołaniach usług powiadomień. Przyjęcie wywołania nie stanowi potwierdzenia dostarczenia wiadomości na telefon.
+- Ograniczenie ręcznych testów do jednego na 15 sekund; oddzielny identyfikator powiadomienia testowego.
+- Testy automatyczne kanałów, nieudanych wywołań i zachowania historii. Liczba encji dla jednego wodomierza wzrasta do 38. Aktualizacja bez usuwania integracji.
 
 ### v0.1.1
 
