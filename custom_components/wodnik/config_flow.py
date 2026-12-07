@@ -111,7 +111,9 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 errors["base"] = "invalid_mobile_targets"
             elif user_input.get("notify_mobile") and not set(chosen).intersection(targets):
                 errors["base"] = "no_mobile_targets"
-            elif any(user_input.get(k) for k in ("notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue", CONF_READING_REMINDER)) and not (user_input.get("notify_panel") or user_input.get("notify_mobile")):
+            elif user_input.get("notify_notices") and not any(t.strip() for t in user_input.get("notice_terms", "").split(",")):
+                errors["base"] = "missing_notice_terms"
+            elif any(user_input.get(k) for k in ("notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue", CONF_READING_REMINDER, "notify_notices")) and not (user_input.get("notify_panel") or user_input.get("notify_mobile")):
                 errors["base"] = "no_notification_channel"
             else:
                 return self.async_create_entry(data={
@@ -119,6 +121,11 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 })
         defaults = user_input if user_input is not None else options
         fields = {
+            vol.Required("import_statistics", default=defaults.get("import_statistics", False)): bool,
+            vol.Required("notify_notices", default=defaults.get("notify_notices", False)): bool,
+            vol.Required("notice_failure", default=defaults.get("notice_failure", True)): bool,
+            vol.Required("notice_planned", default=defaults.get("notice_planned", True)): bool,
+            vol.Optional("notice_terms", default=defaults.get("notice_terms", "")): vol.All(str, vol.Length(max=500)),
             vol.Required("notify_panel", default=defaults.get("notify_panel", True)): bool,
             vol.Required("notify_mobile", default=defaults.get("notify_mobile", False)): bool,
             **{vol.Required(key, default=defaults.get(key, False)): bool for key in (
