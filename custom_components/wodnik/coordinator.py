@@ -13,6 +13,7 @@ from .api import AuthenticationError
 from .const import CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS
 from .history import billing_history, meter_history
 from .models import Invoice, Payment, Reading
+from .reminders import settlement_summary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ def collect_snapshot(api):
         "synced": now,
         "balance": balance,
         "outstanding": outstanding,
+        "settlement": settlement_summary(outstanding, today),
         "invoice_documents": invoices,
         "invoices": billing_history(invoices, today),
         "payments": billing_history(payments, today),
