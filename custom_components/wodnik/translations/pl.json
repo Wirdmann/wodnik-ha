@@ -46,5 +46,109 @@
       "invalid_mobile_targets": "Nieprawidłowi odbiorcy powiadomień.",
       "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon."
     }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Saldo"
+      },
+      "amount_due": {
+        "name": "Do zapłaty"
+      },
+      "overpayment": {
+        "name": "Nadpłata"
+      },
+      "last_sync": {
+        "name": "Ostatnia synchronizacja"
+      },
+      "invoices_count": {
+        "name": "Liczba faktur"
+      },
+      "payments_count": {
+        "name": "Liczba wpłat"
+      },
+      "invoices_latest_date": {
+        "name": "Data ostatniej faktury"
+      },
+      "payments_latest_date": {
+        "name": "Data ostatniej wpłaty"
+      },
+      "invoices_latest_amount": {
+        "name": "Kwota ostatniej faktury"
+      },
+      "payments_latest_amount": {
+        "name": "Kwota ostatniej wpłaty"
+      },
+      "invoices_month_total": {
+        "name": "Faktury w bieżącym miesiącu"
+      },
+      "payments_month_total": {
+        "name": "Wpłaty w bieżącym miesiącu"
+      },
+      "invoices_previous_month_total": {
+        "name": "Faktury w poprzednim miesiącu"
+      },
+      "payments_previous_month_total": {
+        "name": "Wpłaty w poprzednim miesiącu"
+      },
+      "invoices_year_total": {
+        "name": "Faktury w bieżącym roku"
+      },
+      "payments_year_total": {
+        "name": "Wpłaty w bieżącym roku"
+      },
+      "invoices_previous_year_total": {
+        "name": "Faktury w poprzednim roku"
+      },
+      "payments_previous_year_total": {
+        "name": "Wpłaty w poprzednim roku"
+      },
+      "cost_previous_month": {
+        "name": "Koszty według IBO – poprzedni miesiąc"
+      },
+      "cost_year": {
+        "name": "Koszty według IBO – bieżący rok"
+      },
+      "meter_reading": {
+        "name": "Stan wodomierza"
+      },
+      "meter_reading_date": {
+        "name": "Data odczytu"
+      },
+      "meter_legalization": {
+        "name": "Termin legalizacji wodomierza"
+      },
+      "interval_usage": {
+        "name": "Zużycie w ostatnim okresie"
+      },
+      "interval_daily_average": {
+        "name": "Średnie zużycie dobowe w ostatnim okresie"
+      },
+      "interval_days": {
+        "name": "Dni ostatniego okresu"
+      },
+      "tariff_water": {
+        "name": "Taryfa wody"
+      },
+      "tariff_sewage": {
+        "name": "Taryfa ścieków"
+      },
+      "tariff_fixed": {
+        "name": "Taryfa abonamentowa"
+      },
+      "cost_structure": {
+        "name": "Struktura kosztów według IBO"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "Należność do zapłaty"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Odśwież dane"
+      }
+    }
   }
 }
