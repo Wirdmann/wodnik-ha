@@ -30,7 +30,7 @@
     "step": {
       "init": {
         "title": "Ustawienia Wodnik HA",
-        "description": "Przypomnienia o samodzielnym zgłoszeniu odczytu są opcjonalne. W krótszych miesiącach wybrany dzień przypada na ostatni dzień miesiąca. Wysyłanie przypomnień zostanie udostępnione po zakończeniu implementacji.",
+        "description": "Przypomnienia są opcjonalne. W krótszych miesiącach wybrany dzień przypada na ostatni dzień miesiąca.",
         "data": {
           "scan_hours": "Odstęp odświeżania (godziny)",
           "reading_reminder": "Przypomnienia o odczycie wodomierza",
@@ -38,13 +38,21 @@
           "reading_time": "Godzina przypomnienia",
           "reading_repeat": "Ponawianie co ile dni (0 = wyłączone)",
           "reading_stop": "Wstrzymaj po wykryciu nowego odczytu",
-          "mobile_targets": "Telefony do powiadomień"
+          "mobile_targets": "Telefony do powiadomień",
+          "notify_panel": "Powiadomienia w Home Assistant",
+          "notify_mobile": "Powiadomienia na telefony",
+          "notify_new_invoice": "Nowa faktura",
+          "remind_7": "Przypomnij 7 dni przed terminem płatności",
+          "remind_3": "Przypomnij 3 dni przed terminem płatności",
+          "remind_1": "Przypomnij dzień przed terminem płatności",
+          "remind_overdue": "Przypomnij o przekroczeniu terminu płatności"
         }
       }
     },
     "error": {
       "invalid_mobile_targets": "Nieprawidłowi odbiorcy powiadomień.",
-      "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon."
+      "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon.",
+      "no_notification_channel": "Włącz przynajmniej jeden kanał powiadomień."
     }
   },
   "entity": {
