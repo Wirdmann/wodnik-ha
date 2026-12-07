@@ -13,6 +13,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .const import CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS
+from .outages import matching_notices, NOTICES_URL
 from .reminders import document_key, new_invoices, payment_events, payment_positions, reading_slot
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ class WodnikNotifications:
         self.task = None
         self.stopped = False
         self.unsubscribers = []
+        self.notice_coordinator = None
 
     async def async_start(self):
         saved = await self.store.async_load()
@@ -39,6 +41,8 @@ class WodnikNotifications:
             self.coordinator.async_add_listener(self.schedule),
             async_track_time_interval(self.hass, self.schedule, timedelta(minutes=5)),
         ]
+        if self.notice_coordinator is not None:
+            self.unsubscribers.append(self.notice_coordinator.async_add_listener(self.schedule))
         self.schedule()
 
     @callback
@@ -56,6 +60,7 @@ class WodnikNotifications:
 
     async def async_check(self):
         try:
+            await self._check_notices()
             await self._check()
         except Exception as err:
             _LOGGER.warning("WODNIK_DIAG notifications_failed type=%s", type(err).__name__)
@@ -112,13 +117,41 @@ class WodnikNotifications:
                 return
             await self._deliver(key, title, message, options)
 
-    async def _deliver(self, key, title, message, options):
+    async def _check_notices(self):
+        source = self.notice_coordinator
+        options = self.entry.options
+        if source is None or not source.last_update_success or source.data is None:
+            return
+        if not options.get("notify_notices", False):
+            return
+        previous = self.state.get("notices")
+        seen = set(previous or [])
+        notices = source.data
+        new = [notice for notice in notices if notice.key not in seen] if previous is not None else []
+        seen.update(notice.key for notice in notices)
+        if len(seen) > 10000:
+            raise ValueError("Notice tracking limit")
+        updated = {**self.state, "notices": sorted(seen)}
+        if updated != self.state:
+            await self.store.async_save(updated)
+            self.state = updated
+        terms = options.get("notice_terms", "").split(",")
+        for notice in matching_notices(new, terms):
+            if self.stopped:
+                return
+            if not options.get("notice_" + notice.kind, True):
+                continue
+            title = "Wodnik – nowy komunikat o awarii" if notice.kind == "failure" else "Wodnik – nowe prace planowane"
+            message = re.sub(r"[<>\\[\\]`]", "", notice.title) + "\\nSprawdź szczegóły i aktualność komunikatu na stronie Wodnika."
+            await self._deliver("notice_" + notice.key, title, message, options, url=NOTICES_URL)
+
+    async def _deliver(self, key, title, message, options, *, url=PORTAL):
         tag = "wodnik_" + self.entry.entry_id + "_" + sha256(key.encode()).hexdigest()[:24]
         if options.get("notify_panel", True):
             try:
                 await self.hass.services.async_call(
                     "persistent_notification", "create",
-                    {"title": title, "message": message + "\n\n[Portal IBO](" + PORTAL + ")",
+                    {"title": title, "message": message + "\n\n[Strona Wodnika](" + url + ")",
                      "notification_id": tag}, blocking=True,
                 )
             except Exception:
@@ -137,7 +170,7 @@ class WodnikNotifications:
             try:
                 await asyncio.wait_for(self.hass.services.async_call(
                     "notify", target,
-                    {"title": title, "message": message, "data": {"tag": tag, "url": PORTAL, "clickAction": PORTAL}},
+                    {"title": title, "message": message, "data": {"tag": tag, "url": url, "clickAction": url}},
                     blocking=True,
                 ), timeout=10)
             except Exception:
