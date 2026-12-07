@@ -10,6 +10,7 @@ Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzysta
 - Automatyczne wykrywanie posesji i usług, stan i historia odczytów wodomierzy.
 - Zużycie wody między odczytami, taryfy i analizy kosztów.
 - Konfiguracja przez interfejs Home Assistant, przypomnienia oraz powiadomienia.
+- Opcjonalne przypomnienia o samodzielnym zgłoszeniu odczytu (domyślnie wyłączone): wybór dnia, godziny, odbiorców i częstotliwości ponawiania. Po wykryciu nowego odczytu przypomnienia mogą zostać wstrzymane do kolejnego okresu. Powiadomienia mają kierować do portalu IBO, bez wysyłania stanu licznika przez integrację.
 
 ## Bezpieczeństwo
 
