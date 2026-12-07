@@ -2,6 +2,7 @@
 from calendar import monthrange
 from datetime import date, datetime, time
 from hashlib import sha256
+from decimal import Decimal
 
 from .models import Outstanding, DataError
 
@@ -97,3 +98,17 @@ def payment_events(rows, today, options, seen):
     if len(seen) > 40000:
         raise DataError("Limit przypomnien o platnosciach")
     return events, seen
+
+
+def settlement_summary(outstanding, today):
+    """Do not present an incomplete list as a settled account."""
+    rows = payment_positions(outstanding)
+    if rows is None:
+        return None
+    earliest = min((row.due for row in rows), default=None)
+    return {
+        "count": len(rows),
+        "next_due": earliest,
+        "days_until_due": (earliest - today).days if earliest else None,
+        "overdue_amount": sum((row.remaining for row in rows if row.due < today), Decimal(0)),
+    }
