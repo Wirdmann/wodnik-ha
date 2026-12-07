@@ -91,7 +91,8 @@
       "no_notification_channel": "Enable at least one notification channel.",
       "missing_notice_terms": "Enter at least one street or neighborhood name.",
       "no_notice_type": "Select at least one notice type.",
-      "notice_terms_too_long": "Street and neighborhood terms must be at most 500 characters."
+      "notice_terms_too_long": "Street and neighborhood terms must be at most 500 characters.",
+      "invalid_reading_time": "Enter a valid hour and minute."
     }
   },
   "entity": {
