@@ -221,7 +221,7 @@ class WodnikClient:
         soup = BeautifulSoup(response.text, "html.parser")
         form = soup.find("form", id="form1")
         if form is None or not form.select_one('input[name="tbPassword"]'):
-            raise AuthenticationError("Nie rozpoznano formularza logowania")
+            raise ParseError("Nie rozpoznano formularza logowania")
         payload = hidden_fields(form)
         payload.update({
             "tbUserName": self._username,
@@ -243,12 +243,17 @@ class WodnikClient:
         self._check_status(response)
         if response.status_code != 302:
             self._session.cookies.clear()
-            raise AuthenticationError("Logowanie nie zostalo potwierdzone")
+            if is_login(response):
+                raise AuthenticationError("Logowanie nie zostalo potwierdzone")
+            raise ParseError("Nieoczekiwana odpowiedz logowania")
         page = self._request("GET", "Default.aspx")
         self._check_status(page)
-        if is_login(page) or "Wyloguj" not in BeautifulSoup(page.text, "html.parser").get_text(" ", strip=True):
+        if is_login(page):
             self._session.cookies.clear()
             raise AuthenticationError("Nie potwierdzono sesji klienta")
+        if "Wyloguj" not in BeautifulSoup(page.text, "html.parser").get_text(" ", strip=True):
+            self._session.cookies.clear()
+            raise ParseError("Nie rozpoznano strony klienta")
         self._authenticated = True
 
     def _get(self, endpoint):
@@ -381,11 +386,19 @@ class WodnikClient:
             if len(cells) < 5:
                 raise ParseError("Niepelny wiersz naleznosci")
             rows.append(cells[:5])
-        if not rows and "No data to display" not in table.get_text(" ", strip=True):
+        amount_due = money(self._value(soup, "XDoZaplaty"))
+        overpayment = money(self._value(soup, "XNadplata"))
+        if amount_due < 0 or overpayment < 0:
+            raise ParseError("Niepoprawna kwota naleznosci")
+        if not rows and (amount_due != 0 or not (
+            table.select_one('[id*="DXEmptyRow"], [class*="EmptyDataRow"]')
+            or any(marker in table.get_text(" ", strip=True).casefold()
+                   for marker in ("no data to display", "brak danych", "brak rekordów"))
+        )):
             raise ParseError("Niepotwierdzona pusta lista naleznosci")
         return {
-            "amount_due": money(self._value(soup, "XDoZaplaty")),
-            "overpayment": money(self._value(soup, "XNadplata")),
+            "amount_due": amount_due,
+            "overpayment": overpayment,
             "balance": money(self._value(soup, "XSaldo")),
             "status": self._value(soup, "XSaldoOpis"),
             "documents_on_page": rows,
@@ -395,7 +408,7 @@ class WodnikClient:
     def _value(soup, suffix, *, optional=False):
         element = soup.select_one(f'[id$="_{suffix}"], [id="{suffix}"]')
         if element is not None:
-            value = element.get_text(" ", strip=True)
+            value = element.get("value", "") if element.name == "input" else element.get_text(" ", strip=True)
             if value:
                 return value
         if optional:
