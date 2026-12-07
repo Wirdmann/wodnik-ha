@@ -2,7 +2,7 @@
 
 # Lazy imports keep the standalone parser testable without HA.
 async def async_setup_entry(hass, entry):
-    from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
+    from homeassistant.const import CONF_USERNAME, CONF_PASSWORD, Platform
     from .api import WodnikClient
     from .coordinator import WodnikCoordinator
 
@@ -13,7 +13,9 @@ async def async_setup_entry(hass, entry):
     try:
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
-        # Entity platforms will be forwarded after they are implemented.
+        await hass.config_entries.async_forward_entry_setups(
+            entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+        )
     except BaseException:
         await coordinator.async_close()
         raise
@@ -21,5 +23,10 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    await entry.runtime_data.async_close()
-    return True
+    from homeassistant.const import Platform
+    result = await hass.config_entries.async_unload_platforms(
+        entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+    )
+    if result:
+        await entry.runtime_data.async_close()
+    return result
