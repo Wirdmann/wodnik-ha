@@ -19,8 +19,8 @@ def test_invoice_and_payment_periods():
 
 
 def test_outstanding_due_date_is_not_overdue_until_next_day():
-    item = Outstanding.from_row(["FIK-3", "1.01.2024", "20.01.2024", "50,00", "20,00"])
-    settled = Outstanding.from_row(["FIK-4", "1.01.2024", "10.01.2024", "50,00", "0,00"])
+    item = Outstanding.from_row(["FIK-3", "20.01.2024", "50,00", "20,00"])
+    settled = Outstanding.from_row(["FIK-4", "10.01.2024", "50,00", "0,00"])
     assert not item.is_overdue(date(2024, 1, 20))
     assert item.is_overdue(date(2024, 1, 21))
     assert next_due([item, settled]) == item
