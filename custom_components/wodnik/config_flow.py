@@ -109,14 +109,21 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
             chosen = user_input.get(CONF_MOBILE_TARGETS, [])
             if not isinstance(chosen, list) or len(chosen) > 20 or any(t not in choices for t in chosen):
                 errors["base"] = "invalid_mobile_targets"
-            elif user_input.get(CONF_READING_REMINDER) and not set(chosen).intersection(targets):
+            elif user_input.get("notify_mobile") and not set(chosen).intersection(targets):
                 errors["base"] = "no_mobile_targets"
+            elif any(user_input.get(k) for k in ("notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue", CONF_READING_REMINDER)) and not (user_input.get("notify_panel") or user_input.get("notify_mobile")):
+                errors["base"] = "no_notification_channel"
             else:
                 return self.async_create_entry(data={
                     **options, **user_input, CONF_MOBILE_TARGETS: sorted(set(chosen)),
                 })
         defaults = user_input if user_input is not None else options
         fields = {
+            vol.Required("notify_panel", default=defaults.get("notify_panel", True)): bool,
+            vol.Required("notify_mobile", default=defaults.get("notify_mobile", False)): bool,
+            **{vol.Required(key, default=defaults.get(key, False)): bool for key in (
+                "notify_new_invoice", "remind_7", "remind_3", "remind_1", "remind_overdue"
+            )},
             vol.Required(CONF_SCAN_HOURS, default=defaults.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS)):
                 vol.In([3, 6, 12, 24]),
             vol.Required(CONF_READING_REMINDER, default=defaults.get(CONF_READING_REMINDER, False)): bool,
