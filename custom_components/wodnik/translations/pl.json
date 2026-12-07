@@ -45,14 +45,20 @@
           "remind_7": "Przypomnij 7 dni przed terminem płatności",
           "remind_3": "Przypomnij 3 dni przed terminem płatności",
           "remind_1": "Przypomnij dzień przed terminem płatności",
-          "remind_overdue": "Przypomnij o przekroczeniu terminu płatności"
+          "remind_overdue": "Przypomnij o przekroczeniu terminu płatności",
+          "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)",
+          "notify_notices": "Powiadomienia o komunikatach Wodnika",
+          "notice_failure": "Komunikaty o awariach",
+          "notice_planned": "Komunikaty o pracach planowanych",
+          "notice_terms": "Ulice i osiedla (oddzielone przecinkiem)"
         }
       }
     },
     "error": {
       "invalid_mobile_targets": "Nieprawidłowi odbiorcy powiadomień.",
       "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon.",
-      "no_notification_channel": "Włącz przynajmniej jeden kanał powiadomień."
+      "no_notification_channel": "Włącz przynajmniej jeden kanał powiadomień.",
+      "missing_notice_terms": "Podaj przynajmniej jedną nazwę ulicy lub osiedla."
     }
   },
   "entity": {
