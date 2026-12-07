@@ -149,6 +149,8 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 errors["base"] = "invalid_mobile_targets"
             elif defaults.get("notify_mobile") and not set(chosen).intersection(targets):
                 errors["base"] = "no_mobile_targets"
+            elif len(defaults.get("notice_terms", "")) > 500:
+                errors["base"] = "notice_terms_too_long"
             elif defaults.get("notify_notices") and not any(t.strip() for t in defaults.get("notice_terms", "").split(",")):
                 errors["base"] = "missing_notice_terms"
             elif defaults.get("notify_notices") and not (defaults.get("notice_failure", True) or defaults.get("notice_planned", True)):
