@@ -55,6 +55,45 @@ def checked_url(method: str, url: str) -> str:
     except (TypeError, ValueError):
         raise SecurityError("Niedozwolony adres lub metoda IBO") from None
 
+    
+def checked_post(path, body):
+    """Only known read forms and navigation callbacks may be submitted."""
+    try:
+        if isinstance(body, bytes):
+            body = body.decode("ascii")
+        if not isinstance(body, str) or len(body) > 2_000_000:
+            raise ValueError
+        fields = parse_qs(body, keep_blank_values=True, max_num_fields=1000)
+        def one(name):
+            values = fields.get(name, [""])
+            if len(values) != 1:
+                raise ValueError
+            return values[0]
+        if path == "/client/Login.aspx":
+            valid = (bool(one("tbUserName")) and bool(one("tbPassword"))
+                     and one("btLogin") == "Zaloguj"
+                     and not one("__CALLBACKID") and not one("__EVENTTARGET"))
+        elif path == "/client/Posesje.aspx":
+            valid = (one("__EVENTTARGET") == "ctl00$ContentPlaceHolder1$XListaObiekt"
+                     and not one("__CALLBACKID"))
+        elif path == "/client/Analizy.aspx":
+            valid = (one("ctl00$ContentPlaceHolder1$ctl00$xOdswiez") == "Odśwież"
+                     and not one("__EVENTTARGET") and not one("__CALLBACKID"))
+        else:
+            controls = {
+                "/client/Faktury.aspx": "ctl00$ContentPlaceHolder1$BootstrapGridView1",
+                "/client/WszystkiePlatnosci.aspx": "ctl00$ContentPlaceHolder1$ctl00$PC_0$gvNadplaty",
+                "/client/HistoriaOdczytu.aspx": "ctl00$ContentPlaceHolder1$GridView",
+            }
+            import re
+            valid = (one("__CALLBACKID") == controls.get(path)
+                     and not one("__EVENTTARGET")
+                     and re.fullmatch(r"c\\d+:KV\\|\\d+;.*;CT\\|2;\\{\\};GB\\|\\d+;12\\|PAGERONCLICK\\d+\\|PN\\d+;", one("__CALLBACKPARAM")) is not None)
+        if not valid:
+            raise ValueError
+    except (ValueError, UnicodeError, TypeError):
+        raise SecurityError("Niedozwolona operacja formularza IBO") from None
+
 
 class ReadOnlySession(requests.Session):
     """Validate every prepared request and every redirect before dispatch."""
@@ -76,7 +115,9 @@ class ReadOnlySession(requests.Session):
         kwargs.update(verify=True, proxies={}, allow_redirects=False)
         history = []
         for hop in range(self.max_redirects + 1):
-            checked_url(request.method, request.url)
+            path = checked_url(request.method, request.url)
+            if request.method == "POST":
+                checked_post(path, request.body)
             if hop and request.method != "GET":
                 raise SecurityError("Zablokowano przekierowanie ponawiające POST")
             response = super().send(request, **kwargs)
