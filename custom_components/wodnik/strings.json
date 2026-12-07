@@ -45,14 +45,20 @@
           "remind_7": "Remind 7 days before payment is due",
           "remind_3": "Remind 3 days before payment is due",
           "remind_1": "Remind one day before payment is due",
-          "remind_overdue": "Overdue payment reminder"
+          "remind_overdue": "Overdue payment reminder",
+          "import_statistics": "Import consumption statistics to Recorder (experimental)",
+          "notify_notices": "Wodnik public notices",
+          "notice_failure": "Failure notices",
+          "notice_planned": "Planned work notices",
+          "notice_terms": "Streets and neighborhoods (comma separated)"
         }
       }
     },
     "error": {
       "invalid_mobile_targets": "Invalid notification recipients.",
       "no_mobile_targets": "Select at least one available phone.",
-      "no_notification_channel": "Enable at least one notification channel."
+      "no_notification_channel": "Enable at least one notification channel.",
+      "missing_notice_terms": "Enter at least one street or neighborhood name."
     }
   },
   "entity": {
