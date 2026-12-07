@@ -30,27 +30,58 @@
     "step": {
       "init": {
         "title": "Ustawienia Wodnik HA",
-        "description": "Przypomnienia są opcjonalne. W krótszych miesiącach wybrany dzień przypada na ostatni dzień miesiąca.",
-        "data": {
-          "scan_hours": "Odstęp odświeżania (godziny)",
-          "reading_reminder": "Przypomnienia o odczycie wodomierza",
-          "reading_day": "Dzień miesiąca",
-          "reading_time": "Godzina przypomnienia",
-          "reading_repeat": "Ponawianie co ile dni (0 = wyłączone)",
-          "reading_stop": "Wstrzymaj po wykryciu nowego odczytu",
-          "mobile_targets": "Telefony do powiadomień",
-          "notify_panel": "Powiadomienia w Home Assistant",
-          "notify_mobile": "Powiadomienia na telefony",
-          "notify_new_invoice": "Nowa faktura",
-          "remind_7": "Przypomnij 7 dni przed terminem płatności",
-          "remind_3": "Przypomnij 3 dni przed terminem płatności",
-          "remind_1": "Przypomnij dzień przed terminem płatności",
-          "remind_overdue": "Przypomnij o przekroczeniu terminu płatności",
-          "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)",
-          "notify_notices": "Powiadomienia o komunikatach Wodnika",
-          "notice_failure": "Komunikaty o awariach",
-          "notice_planned": "Komunikaty o pracach planowanych",
-          "notice_terms": "Ulice i osiedla (oddzielone przecinkiem)"
+        "description": "Rozwiń wybraną sekcję, aby zmienić ustawienia.",
+        "sections": {
+          "general": {
+            "name": "Ustawienia ogólne",
+            "data": {
+              "scan_hours": "Odświeżanie danych"
+            }
+          },
+          "channels": {
+            "name": "Kanały powiadomień",
+            "data": {
+              "notify_panel": "Powiadomienia w Home Assistant",
+              "notify_mobile": "Powiadomienia na telefony",
+              "mobile_targets": "Urządzenia do powiadomień"
+            }
+          },
+          "billing": {
+            "name": "Faktury i płatności",
+            "data": {
+              "notify_new_invoice": "Nowa faktura",
+              "remind_7": "Przypomnij 7 dni przed terminem płatności",
+              "remind_3": "Przypomnij 3 dni przed terminem płatności",
+              "remind_1": "Przypomnij dzień przed terminem płatności",
+              "remind_overdue": "Przypomnij o przekroczeniu terminu płatności"
+            }
+          },
+          "reading": {
+            "name": "Odczyty wodomierza",
+            "data": {
+              "reading_reminder": "Przypomnienia o odczycie wodomierza",
+              "reading_day": "Dzień miesiąca",
+              "reading_time": "Godzina przypomnienia",
+              "reading_repeat": "Ponawianie przypomnienia",
+              "reading_stop": "Wstrzymaj po wykryciu nowego odczytu"
+            },
+            "description": "Przypomnienia są opcjonalne. W krótszych miesiącach wybrany dzień przypada na ostatni dzień miesiąca."
+          },
+          "notices": {
+            "name": "Awarie i prace planowane",
+            "data": {
+              "notify_notices": "Powiadomienia o komunikatach Wodnika",
+              "notice_failure": "Komunikaty o awariach",
+              "notice_planned": "Komunikaty o pracach planowanych",
+              "notice_terms": "Ulice i osiedla (oddzielone przecinkiem)"
+            }
+          },
+          "statistics": {
+            "name": "Statystyki historyczne",
+            "data": {
+              "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)"
+            }
+          }
         }
       }
     },
@@ -58,7 +89,9 @@
       "invalid_mobile_targets": "Nieprawidłowi odbiorcy powiadomień.",
       "no_mobile_targets": "Wybierz co najmniej jeden dostępny telefon.",
       "no_notification_channel": "Włącz przynajmniej jeden kanał powiadomień.",
-      "missing_notice_terms": "Podaj przynajmniej jedną nazwę ulicy lub osiedla."
+      "missing_notice_terms": "Podaj przynajmniej jedną nazwę ulicy lub osiedla.",
+      "no_notice_type": "Wybierz przynajmniej jeden typ komunikatów.",
+      "notice_terms_too_long": "Nazwy ulic i osiedli mogą mieć łącznie najwyżej 500 znaków."
     }
   },
   "entity": {
@@ -152,16 +185,50 @@
       },
       "cost_structure": {
         "name": "Struktura kosztów według IBO"
+      },
+      "overdue_amount": {
+        "name": "Przeterminowane należności"
+      },
+      "unpaid_count": {
+        "name": "Liczba niezapłaconych dokumentów"
+      },
+      "next_due": {
+        "name": "Najbliższy termin płatności"
+      },
+      "days_until_due": {
+        "name": "Dni do najbliższego terminu płatności"
       }
     },
     "binary_sensor": {
       "payment_due": {
         "name": "Należność do zapłaty"
+      },
+      "payment_overdue": {
+        "name": "Przekroczony termin płatności"
       }
     },
     "button": {
       "refresh": {
         "name": "Odśwież dane"
+      }
+    }
+  },
+  "selector": {
+    "scan_hours": {
+      "options": {
+        "3": "Co 3 godziny",
+        "6": "Co 6 godzin",
+        "12": "Co 12 godzin",
+        "24": "Co 24 godzin"
+      }
+    },
+    "reading_repeat": {
+      "options": {
+        "0": "Nie ponawiaj",
+        "1": "Codziennie",
+        "2": "Co 2 dni",
+        "3": "Co 3 dni",
+        "7": "Co 7 dni"
       }
     }
   }
