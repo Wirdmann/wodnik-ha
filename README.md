@@ -2,9 +2,9 @@
 
 Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzystająca z Internetowego Biura Obsługi (IBO).
 
-**Status: w przygotowaniu. Nie jest jeszcze gotowa do instalacji.**
+**Status: pierwsza wersja eksperymentalna v0.1.0, przeznaczona do testów. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO. Działanie w Home Assistant wymaga jeszcze potwierdzenia.**
 
-## Planowane funkcje
+## Funkcje
 
 - Saldo, nierozliczone należności, faktury i historia wpłat.
 - Automatyczne wykrywanie posesji i usług, stan i historia odczytów wodomierzy.
@@ -14,11 +14,11 @@ Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzysta
 
 ## Bezpieczeństwo
 
-Integracja jest projektowana jako narzędzie odczytowe. Nie wykonuje płatności, nie zgłasza odczytów ani nie zmienia danych konta. Dane uwierzytelniające nie mogą trafiać do repozytorium, logów i zgłoszeń błędów. Komunikacja ma odbywać się wyłącznie przez HTTPS z portalem IBO.
+Integracja jest projektowana jako narzędzie odczytowe. Nie wykonuje płatności, nie zgłasza odczytów ani nie zmienia danych konta. Dane uwierzytelniające nie mogą trafiać do repozytorium, logów i zgłoszeń błędów. Komunikacja odbywa się przez HTTPS z portalem IBO; opcjonalne komunikaty publiczne są pobierane oddzielną sesją z oficjalnej strony Wodnika. Hasło jest przechowywane lokalnie przez mechanizm wpisów konfiguracji Home Assistant; chroń kopie zapasowe.
 
 Dane zużycia pochodzą z okresowych odczytów dostępnych w portalu, a nie z pomiaru na żywo. Analizy kosztów portalu mają charakter informacyjny.
 
-Projekt niezależny, niepowiązany z PWiK WODNIK. Instrukcja instalacji pojawi się po zakończeniu testów integracji.
+Projekt niezależny, niepowiązany z PWiK WODNIK. Integracja nie jest jeszcze częścią domyślnego katalogu HACS/Marketplace.
 
 ## Funkcje eksperymentalne
 
@@ -27,3 +27,29 @@ Projekt niezależny, niepowiązany z PWiK WODNIK. Instrukcja instalacji pojawi s
 - Diagnostyka nie zawiera danych logowania, identyfikatorów usług ani treści rozliczeń.
 
 Te funkcje wymagają potwierdzenia w działającym Home Assistant. Testy offline nie potwierdzają zapisu w Recorder ani dostarczenia powiadomień na urządzenia.
+
+## Instalacja testowa
+
+Wymagana deklarowana wersja Home Assistant Core: 2026.12.0 lub nowsza. Zrób kopię zapasową przed instalacją. Po opublikowaniu wydania dodaj repozytorium `https://github.com/Wirdmann/wodnik-ha` jako niestandardowe repozytorium integracji w HACS/Marketplace (jeśli ta funkcja jest dostępna). Alternatywnie skopiuj katalog `custom_components/wodnik` z wydania do katalogu konfiguracji HA i uruchom HA ponownie. Następnie wybierz Ustawienia → Urządzenia i usługi → Dodaj integrację → Wodnik HA i podaj kod klienta oraz hasło do IBO.
+
+Domyślnie odświeżanie co 6 godzin; przypomnienia, komunikaty i import statystyk są wyłączone. Najpierw sprawdź podstawowe encje, później włączaj dodatkowe funkcje osobno. Przy zgłaszaniu błędów nie publikuj haseł, cookies, identyfikatorów ani pełnych odpowiedzi portalu.
+
+## Testy lokalne
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python -m tools.live_check
+```
+
+W Windows można użyć `py` zamiast `python`. Ostatnie polecenie wymaga konta IBO i nie zapisuje danych na dysku.
+
+## Historia zmian
+
+### v0.1.0
+
+- Pierwsze wydanie eksperymentalne: saldo, faktury, wpłaty, należności, usługi, odczyty wodomierza, taryfy i analizy kosztów.
+- Konfiguracja UI, automatyczne odświeżanie, ponowne uwierzytelnianie, powiadomienia i przycisk odświeżania.
+- Opcjonalne komunikaty o awariach oraz eksperymentalny import historii do Recorder.
+- Diagnostyka bez danych konta, tłumaczenia PL/EN oraz ograniczony transport HTTPS.
+- Test klienta API na jednym rzeczywistym koncie: 12/12. Testy integracji w działającym HA pozostają do wykonania.
