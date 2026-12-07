@@ -58,3 +58,17 @@ def test_confirmed_read_only_routes():
 
 def test_money():
     assert str(money("1 234,50 zł")) == "1234.50"
+
+
+def test_post_only_known_navigation():
+    from urllib.parse import urlencode
+    from custom_components.wodnik.secure_client import checked_post
+    path = "/client/Faktury.aspx"
+    body = {"__CALLBACKID": "ctl00$ContentPlaceHolder1$BootstrapGridView1",
+            "__CALLBACKPARAM": callback_command({"keys": []}, 1)}
+    checked_post(path, urlencode(body))
+    for modified in ({**body, "__EVENTTARGET": "UnknownAction"},
+                     {**body, "__CALLBACKPARAM": "UNKNOWN"},
+                     {**body, "__CALLBACKID": "other"}):
+        with pytest.raises(SecurityError):
+            checked_post(path, urlencode(modified))
