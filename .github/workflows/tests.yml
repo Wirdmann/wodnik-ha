@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: python -m pip install "homeassistant==2026.12.0" requests beautifulsoup4 tzdata
+      - run: python -m pip install "homeassistant==2026.12.0" requests beautifulsoup4 tzdata pytest
       - name: Check HA platform imports
         run: |
           python - <<'PY'
@@ -43,8 +43,32 @@ jobs:
               importlib.import_module("custom_components.wodnik." + name)
               print(name, "OK")
           PY
+      - name: Check actual HA selectors and entities
+        run: python -m pytest -q tests_ha
+      - name: Check brand PNG files
+        run: |
+          python - <<'PY'
+          import struct, zlib
+          from pathlib import Path
+          for file, size in (("icon.png", 256), ("icon@2x.png", 512)):
+              data = (Path("custom_components/wodnik/brand") / file).read_bytes()
+              assert data[:8] == b"\x89PNG\r\n\x1a\n"
+              assert struct.unpack(">II", data[16:24]) == (size, size)
+              pos, payload = 8, b""
+              while pos < len(data):
+                  length = struct.unpack(">I", data[pos:pos+4])[0]
+                  kind = data[pos+4:pos+8]
+                  content = data[pos+8:pos+8+length]
+                  crc = struct.unpack(">I", data[pos+8+length:pos+12+length])[0]
+                  assert zlib.crc32(kind + content) == crc
+                  if kind == b"IDAT":
+                      payload += content
+                  pos += 12 + length
+              assert len(zlib.decompress(payload)) == (size // 2 + 1) * size
+              print(file, "OK")
+          PY
   release:
-    name: Publish numbered test release
+    name: Publish numbered release
     needs: [tests, ha-imports]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -73,7 +97,7 @@ jobs:
           if not match or not match.group(1).strip():
               raise SystemExit("Missing changelog")
           Path(os.environ["RUNNER_TEMP"], "wodnik-release.md").write_text(
-              match.group(1).strip() + "\n\nTesty offline oraz import modułów HA zaliczone. Wydanie eksperymentalne; pełna instalacja i działanie w HA niezweryfikowane.\n"
+              match.group(1).strip() + "\n\nTesty offline, import modułów HA i testy zgodności formularza zaliczone. Wydanie wczesne; szczegóły w dokumentacji.\n"
           )
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print("tag=" + tag, file=out)
@@ -99,4 +123,4 @@ jobs:
             *) exit 1 ;;
           esac
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Wodnik HA $TAG" --notes-file "$RUNNER_TEMP/wodnik-release.md" --prerelease
+            --title "Wodnik HA $TAG" --notes-file "$RUNNER_TEMP/wodnik-release.md" --latest
