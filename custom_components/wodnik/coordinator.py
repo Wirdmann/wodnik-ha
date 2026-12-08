@@ -49,6 +49,7 @@ def collect_snapshot(api):
         "outstanding": outstanding,
         "settlement": settlement_summary(outstanding, today),
         "invoice_documents": invoices,
+        "payment_documents": payments,
         "invoices": billing_history(invoices, today),
         "payments": billing_history(payments, today),
         "services": services,
