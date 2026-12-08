@@ -24,6 +24,11 @@ async def async_setup_entry(hass, entry):
         from .recorder_import import BillingStatistics
         billing_statistics = BillingStatistics(hass, entry, coordinator)
     coordinator.billing_statistics = billing_statistics
+    analysis_statistics = None
+    if entry.options.get('import_analysis_statistics', False):
+        from .recorder_import import AnalysisStatistics
+        analysis_statistics = AnalysisStatistics(hass, entry, coordinator)
+    coordinator.analysis_statistics = analysis_statistics
     if entry.options.get('notify_notices', False):
         notifications.notice_coordinator = NoticeCoordinator(hass, entry)
     try:
@@ -39,7 +44,11 @@ async def async_setup_entry(hass, entry):
             await statistics.async_start()
         if billing_statistics is not None:
             await billing_statistics.async_start()
+        if analysis_statistics is not None:
+            await analysis_statistics.async_start()
     except BaseException:
+        if analysis_statistics is not None:
+            await analysis_statistics.async_stop()
         if billing_statistics is not None:
             await billing_statistics.async_stop()
         if statistics is not None:
@@ -56,6 +65,8 @@ async def async_unload_entry(hass, entry):
         entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
     )
     if result:
+        if entry.runtime_data.analysis_statistics is not None:
+            await entry.runtime_data.analysis_statistics.async_stop()
         if entry.runtime_data.billing_statistics is not None:
             await entry.runtime_data.billing_statistics.async_stop()
         if entry.runtime_data.statistics is not None:
