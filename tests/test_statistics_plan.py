@@ -31,3 +31,15 @@ def test_corrected_history_requires_review():
     assert compatible_extension(old, old + [{"sum": 15}])
     assert not compatible_extension(old, [{"sum": 0}, {"sum": 9}])
     assert not compatible_extension(old, old[:1])
+
+
+def test_water_statistic_names_without_technical_suffix():
+    from custom_components.wodnik.statistics_plan import water_statistic_names
+    meter = {"meter": {"reading": 5}}
+    other = {"meter": None}
+    assert water_statistic_names({"abc": meter, "other": other}) == {
+        "abc": "Wodnik – zużycie wody"
+    }
+    assert water_statistic_names({"xyz": meter, "abc": meter, "other": other}) == {
+        "abc": "Wodnik – zużycie wody 1", "xyz": "Wodnik – zużycie wody 2"
+    }
