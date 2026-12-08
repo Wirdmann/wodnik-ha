@@ -2,7 +2,7 @@
 
 Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzystająca z Internetowego Biura Obsługi (IBO).
 
-**Status: wczesna wersja v0.1.3. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Potwierdzono działanie powiadomienia testowego na jednym telefonie i rejestrację statystyki w Recorder. Pełna zgodność wartości historycznych oraz automatyczne przypomnienia nadal wymagają weryfikacji.**
+**Status: wczesna wersja v0.2.0. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO. W HA potwierdzono instalację, aktualizacje, powiadomienie testowe na jednym telefonie i zgodność sum zużycia według dat odczytów w dwóch latach. Nowe statystyki pieniężne wymagają jeszcze testu praktycznego.**
 
 ## Funkcje
 
@@ -24,7 +24,9 @@ Projekt niezależny, niepowiązany z PWiK WODNIK. Integracja nie jest jeszcze cz
 
 - Komunikaty o awariach i pracach planowanych: opcjonalny odczyt publicznej strony Wodnika co 30 minut, z filtrem nazw ulic lub osiedli. Nowy komunikat nie oznacza potwierdzenia trwającej awarii. Pierwsze pobranie nie generuje powiadomień o starych wpisach.
 - Import do Recorder: opcjonalny, domyślnie wyłączony. Statystyki obejmują różnice pomiędzy rzeczywistymi odczytami. Godzina odczytu jest nieznana; przypisujemy początek dnia odczytu. Nie należy interpretować tych danych jako zużycia dziennego ani godzinowego. Przy niejednoznacznych okresach i zmianie wcześniej importowanej historii import jest wstrzymywany.
-- Diagnostyka nie zawiera danych logowania, identyfikatorów usług ani treści rozliczeń.
+- Opcjonalny import faktur i wpłat do Recorder: osobne statystyki PLN według dat wystawienia i zaksięgowania, bez sumowania wpłat z fakturami. Korekty ujemne są zachowane; zmiana starszej historii może wstrzymać import.
+- Opcjonalny import analiz IBO: trzy osobne statystyki PLN (woda, ścieki, opłata stała), od miesiąca pierwszej dostępnej faktury do ostatniego zakończonego miesiąca. Maksymalnie sześć brakujących miesięcy przy każdym poprawnym odświeżeniu; postęp jest zapisywany lokalnie. Błędna lub pusta odpowiedź nie jest zerem i wstrzymuje pobieranie do kolejnego odświeżenia. Sprawdzamy ostatni zakończony miesiąc; starsze zapisane analizy nie są automatycznie pobierane ponownie. Wykryta korekta może wstrzymać import.
+- Diagnostyka nie zawiera danych logowania, identyfikatorów usług ani treści rozliczeń; pokazuje postęp pobierania analiz.
 
 Te funkcje wymagają potwierdzenia w działającym Home Assistant. Testy offline nie potwierdzają zapisu w Recorder ani dostarczenia powiadomień na urządzenia.
 
@@ -33,6 +35,10 @@ Te funkcje wymagają potwierdzenia w działającym Home Assistant. Testy offline
 Wymagana deklarowana wersja Home Assistant Core: 2026.12.0 lub nowsza. Zrób kopię zapasową przed instalacją. Dodaj repozytorium `https://github.com/Wirdmann/wodnik-ha` jako niestandardowe repozytorium integracji w HACS/Marketplace (jeśli ta funkcja jest dostępna). Alternatywnie skopiuj katalog `custom_components/wodnik` z wydania do katalogu konfiguracji HA i uruchom HA ponownie. Następnie wybierz Ustawienia → Urządzenia i usługi → Dodaj integrację → Wodnik HA i podaj kod klienta oraz hasło do IBO.
 
 Domyślnie odświeżanie co 6 godzin; przypomnienia, komunikaty i import statystyk są wyłączone. Ustawienia są podzielone na sekcje ogólne, kanały powiadomień, płatności, odczyty, komunikaty i statystyki. Najpierw sprawdź podstawowe encje, później włączaj dodatkowe funkcje osobno. Przy zgłaszaniu błędów nie publikuj haseł, cookies, identyfikatorów ani pełnych odpowiedzi portalu.
+
+## Koszty w panelu Energia
+
+Włącz import faktur i wpłat w sekcji Statystyki historyczne. Po pojawieniu się statystyki `Wodnik – koszty według faktur` wybierz ją jako istniejącą statystykę kosztów źródła wody (jeśli HA udostępnia tę opcję). Są to koszty brutto całego konta IBO, przypisane do dat faktur, nie do fizycznych okresów zużycia. Przy wielu wodomierzach nie przypisuj całej kwoty do każdego z nich. Nie dodawaj jednocześnie do tego źródła wpłat, analiz składników ani taryfy. Historia analiz miesięcznych jest odrębnym zestawem danych; jej sumy mogą różnić się od faktur i od analiz dla całego roku. Wpłaty są przepływem pieniężnym, nie drugim kosztem. Przed wykorzystaniem sprawdź zgodność sum z IBO.
 
 ## Testy lokalne
 
@@ -45,6 +51,15 @@ python -m tools.live_check
 W Windows można użyć `py` zamiast `python`. Ostatnie polecenie wymaga konta IBO i nie zapisuje danych na dysku.
 
 ## Historia zmian
+
+### v0.2.0
+
+- Dwie niezależne, opcjonalne statystyki historyczne: wartość brutto faktur oraz zaksięgowane wpłaty. Dane z istniejącego odświeżania, bez dodatkowych zapytań o dokumenty.
+- Trzy opcjonalne statystyki analiz IBO: koszty wody, ścieków i opłat stałych. Zamknięte miesiące, wznawialne partie po maksymalnie sześć miesięcy i osobny zapis lokalny.
+- Sześć nowych encji kosztowych: trzy składniki poprzedniego miesiąca i bieżącego roku. Przy jednym wodomierzu oczekiwane 44 encje; dotychczasowe identyfikatory pozostają bez zmian.
+- Formatowanie wartości pieniężnych do dwóch miejsc dziesiętnych. Oryginalna etykieta IBO `Opłata stała (utrz.)` pozostaje w atrybutach.
+- Osobne ustawienia importu zużycia, faktur i wpłat oraz analiz. Nowe opcje domyślnie wyłączone. Dodano diagnostykę postępu oraz testy symulujące import, wznowienie, brak danych i korekty.
+- Import pieniężny eksperymentalny. Nie utożsamiamy analiz IBO z fakturami, nie przeliczamy historii według aktualnych taryf. Zgodność z panelem Energia i rzeczywistą historią wymaga testu po aktualizacji.
 
 ### v0.1.3
 
