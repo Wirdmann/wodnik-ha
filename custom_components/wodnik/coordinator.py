@@ -75,6 +75,11 @@ class WodnikCoordinator(DataUpdateCoordinator):
                 _LOGGER.warning("WODNIK_DIAG refresh_failed type=%s", type(err).__name__)
                 raise UpdateFailed("Nie udało się pobrać kompletu danych IBO") from None
 
+    async def async_get_historical_analysis(self, start, end):
+        """Share the same session and lock with normal refreshes."""
+        async with self._lock:
+            return await self.hass.async_add_executor_job(self.api.get_analysis, start, end)
+
     async def async_close(self):
         async with self._lock:
             await self.hass.async_add_executor_job(self.api.close)
