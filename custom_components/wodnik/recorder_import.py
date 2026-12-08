@@ -10,7 +10,7 @@ from homeassistant.components.recorder.statistics import async_add_external_stat
 from homeassistant.helpers.storage import Store
 from homeassistant.util.unit_conversion import VolumeConverter
 
-from .statistics_plan import water_statistics, compatible_extension
+from .statistics_plan import water_statistics, compatible_extension, water_statistic_names
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,11 +56,13 @@ class WaterStatistics:
         if saved is not None and not isinstance(saved, dict):
             raise ValueError("Invalid statistics storage")
         saved = saved or {}
-        for sid, detail in self.coordinator.data["services"].items():
+        services = self.coordinator.data["services"]
+        names = water_statistic_names(services)
+        for sid, detail in services.items():
             if self.stopped:
                 return
             history = detail.get("history")
-            if history is None:
+            if history is None or sid not in names:
                 continue
             rows = water_statistics(history, datetime.now(timezone.utc))
             if not rows:
@@ -83,7 +85,7 @@ class WaterStatistics:
             # updates by statistic ID and hour. This covers interrupted writes.
             async_add_external_statistics(self.hass, {
                 "statistic_id": statistic_id, "source": "wodnik",
-                "name": "Wodnik – zużycie pomiędzy odczytami " + key[:6],
+                "name": names[sid],
                 "mean_type": StatisticMeanType.NONE, "has_sum": True,
                 "unit_class": VolumeConverter.UNIT_CLASS, "unit_of_measurement": "m³",
             }, rows)
