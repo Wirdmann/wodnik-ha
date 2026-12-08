@@ -80,7 +80,8 @@
             "name": "Historical statistics",
             "data": {
               "import_statistics": "Import consumption statistics to Recorder (experimental)",
-              "import_billing_statistics": "Import invoice and payment history to Recorder (experimental)"
+              "import_billing_statistics": "Import invoice and payment history to Recorder (experimental)",
+              "import_analysis_statistics": "Import monthly IBO cost analyses to Recorder (experimental)"
             }
           }
         }
@@ -199,6 +200,24 @@
       },
       "days_until_due": {
         "name": "Days until next payment due"
+      },
+      "cost_previous_month_water": {
+        "name": "Water costs according to IBO – previous month"
+      },
+      "cost_previous_month_sewage": {
+        "name": "Sewage costs according to IBO – previous month"
+      },
+      "cost_previous_month_fixed": {
+        "name": "Fixed fees according to IBO – previous month"
+      },
+      "cost_year_water": {
+        "name": "Water costs according to IBO – current year"
+      },
+      "cost_year_sewage": {
+        "name": "Sewage costs according to IBO – current year"
+      },
+      "cost_year_fixed": {
+        "name": "Fixed fees according to IBO – current year"
       }
     },
     "binary_sensor": {
