@@ -77,7 +77,7 @@ def interval_attributes(detail):
 
 
 def cost_attributes(costs):
-    return {"components": {label: str(value) for label, value in costs.items()}} if costs is not None else {}
+    return {"components": {label: format(value, ".2f") for label, value in costs.items()}} if costs is not None else {}
 
 
 def cost_total(costs):
@@ -144,7 +144,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
         entities.append(WodnikSensor(coordinator, entry, key, getter, **kwargs))
 
     def currency(key, getter, **kwargs):
-        add(key, getter, unit="PLN", device_class=SensorDeviceClass.MONETARY, **kwargs)
+        def rounded(data):
+            value = getter(data)
+            return value.quantize(Decimal("0.01")) if value is not None else None
+        add(key, rounded, unit="PLN", device_class=SensorDeviceClass.MONETARY, precision=2, **kwargs)
 
     currency("balance", lambda d: d["balance"]["amount"],
              attributes=lambda d: {"status": d["balance"]["status"], "date": d["balance"]["date"].isoformat()})
