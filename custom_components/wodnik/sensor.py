@@ -11,6 +11,7 @@ from homeassistant.const import EntityCategory
 
 from .const import DOMAIN
 from .history import readings_payload
+from .cost_history import component_value
 
 
 def device(entry, service_id=None):
@@ -167,6 +168,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for key in ("cost_previous_month", "cost_year"):
         currency(key, lambda d, k=key: cost_total(d.get(k)),
                  attributes=lambda d, k=key: cost_attributes(d.get(k)))
+
+    for period in ("cost_previous_month", "cost_year"):
+        for component in ("water", "sewage", "fixed"):
+            currency(period + "_" + component,
+                     lambda d, p=period, k=component: component_value(d.get(p), k))
 
     known_services = set()
 
