@@ -170,7 +170,7 @@ class AnalysisStatistics(WaterStatistics):
         imported = saved.get("imported", {})
         if not isinstance(cached, dict) or not isinstance(imported, dict):
             raise ValueError("Invalid analysis history")
-        today = datetime.now(WARSAW).date()
+        today = self.coordinator.data["synced"].astimezone(WARSAW).date()
         months = closed_months(self.coordinator.data["invoices"].first_date, today)
         self.progress = {"confirmed_months": sum(month in cached for month, _, _ in months),
                          "expected_months": len(months), "blocked": False}
@@ -181,6 +181,20 @@ class AnalysisStatistics(WaterStatistics):
         saved["first_month"] = months[0][0]
         saved["months"] = cached
         saved["imported"] = imported
+        # The normal refresh already reads the last closed month. If IBO revises
+        # this month's archived values, do not mix the revised and frozen series.
+        latest_month = months[-1][0]
+        if latest_month in cached:
+            try:
+                current = normalize_costs(self.coordinator.data["cost_previous_month"])
+                if cached[latest_month] != {key: str(value) for key, value in current.items()}:
+                    self.progress["blocked"] = True
+                    _LOGGER.warning("WODNIK_DIAG analysis_cached_month_changed")
+                    return
+            except Exception as err:
+                self.progress["blocked"] = True
+                _LOGGER.warning("WODNIK_DIAG analysis_validation_failed type=%s", type(err).__name__)
+                return
 
         # A failed or empty answer is not zero. Stop at the first missing month
         # and retry at the next successful coordinator refresh.
@@ -188,7 +202,8 @@ class AnalysisStatistics(WaterStatistics):
             if self.stopped:
                 return
             try:
-                raw = await self.coordinator.async_get_historical_analysis(start, end)
+                raw = (self.coordinator.data["cost_previous_month"] if month == latest_month
+                       else await self.coordinator.async_get_historical_analysis(start, end))
                 values = normalize_costs(raw)
             except Exception as err:
                 self.progress["blocked"] = True
