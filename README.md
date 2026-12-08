@@ -2,7 +2,7 @@
 
 Nieoficjalna integracja PWiK WODNIK w Jeleniej Górze z Home Assistant, korzystająca z Internetowego Biura Obsługi (IBO).
 
-**Status: wczesna wersja v0.1.2. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Powiadomienia i import statystyk nadal wymagają testów praktycznych.**
+**Status: wczesna wersja v0.1.3. Klient API zaliczył 12/12 testów na jednym rzeczywistym koncie IBO, a v0.1.0 poprawnie uruchomiła się w Home Assistant i utworzyła 32 encje. Potwierdzono działanie powiadomienia testowego na jednym telefonie i rejestrację statystyki w Recorder. Pełna zgodność wartości historycznych oraz automatyczne przypomnienia nadal wymagają weryfikacji.**
 
 ## Funkcje
 
@@ -45,6 +45,12 @@ python -m tools.live_check
 W Windows można użyć `py` zamiast `python`. Ostatnie polecenie wymaga konta IBO i nie zapisuje danych na dysku.
 
 ## Historia zmian
+
+### v0.1.3
+
+- Czytelna nazwa statystyki `Wodnik – zużycie wody`, bez technicznego skrótu identyfikatora; przy wielu wodomierzach numeracja.
+- Przy kolejnym poprawnym imporcie aktualizowane są metadane dotychczasowej statystyki, bez zmiany jej identyfikatora, jednostki, wartości ani dat. Nie trzeba usuwać historii ani ponownie dodawać integracji.
+- Testy nazw i ponownego importu z zachowaniem identyfikatora. Import pozostaje opcjonalny i eksperymentalny.
 
 ### v0.1.2
 
