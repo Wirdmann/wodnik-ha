@@ -13,6 +13,7 @@ from homeassistant.util.unit_conversion import VolumeConverter
 from .statistics_plan import water_statistics, compatible_extension, water_statistic_names
 from .billing_statistics import billing_statistics, compatible_billing_extension
 from .models import Invoice, Payment
+from .cost_history import BATCH_SIZE, NAMES, WARSAW, closed_months, monthly_cost_rows, normalize_costs
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -143,4 +144,85 @@ class BillingStatistics(WaterStatistics):
                 "unit_class": None, "unit_of_measurement": "PLN",
             }, rows)
             saved[key] = serial
+            await self.store.async_save(saved)
+
+
+class AnalysisStatistics(WaterStatistics):
+    """Import closed-month IBO analyses in small, resumable batches."""
+
+    def __init__(self, hass, entry, coordinator):
+        super().__init__(hass, entry, coordinator)
+        self.store = Store(hass, 1, "wodnik_analysis_statistics_" + entry.entry_id)
+        self.progress = {"confirmed_months": 0, "expected_months": 0, "blocked": False}
+
+    async def async_start(self):
+        if not self.entry.options.get("import_analysis_statistics", False):
+            return
+        self.unsubscribe = self.coordinator.async_add_listener(self.schedule)
+        self.schedule()
+
+    async def _import(self):
+        saved = await self.store.async_load()
+        if saved is not None and not isinstance(saved, dict):
+            raise ValueError("Invalid analysis statistics storage")
+        saved = saved or {}
+        cached = saved.get("months", {})
+        imported = saved.get("imported", {})
+        if not isinstance(cached, dict) or not isinstance(imported, dict):
+            raise ValueError("Invalid analysis history")
+        today = datetime.now(WARSAW).date()
+        months = closed_months(self.coordinator.data["invoices"].first_date, today)
+        self.progress = {"confirmed_months": sum(month in cached for month, _, _ in months),
+                         "expected_months": len(months), "blocked": False}
+        # Never move the zero baseline or silently truncate an existing history.
+        if not months or (saved.get("first_month") and saved["first_month"] != months[0][0]):
+            self.progress["blocked"] = True
+            return
+        saved["first_month"] = months[0][0]
+        saved["months"] = cached
+        saved["imported"] = imported
+
+        # A failed or empty answer is not zero. Stop at the first missing month
+        # and retry at the next successful coordinator refresh.
+        for month, start, end in [m for m in months if m[0] not in cached][:BATCH_SIZE]:
+            if self.stopped:
+                return
+            try:
+                raw = await self.coordinator.async_get_historical_analysis(start, end)
+                values = normalize_costs(raw)
+            except Exception as err:
+                self.progress["blocked"] = True
+                _LOGGER.warning("WODNIK_DIAG analysis_month_failed type=%s", type(err).__name__)
+                break
+            cached[month] = {key: str(value) for key, value in values.items()}
+            await self.store.async_save(saved)
+            self.progress["confirmed_months"] += 1
+            if self.stopped:
+                return
+            await asyncio.sleep(1)
+
+        for key, rows in monthly_cost_rows(months, cached).items():
+            if self.stopped:
+                return
+            statistic_id = f"wodnik:{self.entry.entry_id.lower()}_analysis_{key}"
+            serial = [{"start": row["start"].isoformat(), "state": row["state"], "sum": row["sum"]}
+                      for row in rows]
+            previous = imported.get(key, [])
+            if not compatible_extension(previous, serial):
+                self.progress["blocked"] = True
+                _LOGGER.warning("WODNIK_DIAG analysis_statistics_history_changed")
+                continue
+            existing = await get_instance(self.hass).async_add_executor_job(
+                get_last_statistics, self.hass, 1, statistic_id, True, {"sum", "state"}
+            )
+            if existing.get(statistic_id) and not previous:
+                self.progress["blocked"] = True
+                _LOGGER.warning("WODNIK_DIAG analysis_statistics_existing_without_baseline")
+                continue
+            async_add_external_statistics(self.hass, {
+                "statistic_id": statistic_id, "source": "wodnik",
+                "name": NAMES[key], "mean_type": StatisticMeanType.NONE, "has_sum": True,
+                "unit_class": None, "unit_of_measurement": "PLN",
+            }, rows)
+            imported[key] = serial
             await self.store.async_save(saved)
