@@ -11,6 +11,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.unit_conversion import VolumeConverter
 
 from .statistics_plan import water_statistics, compatible_extension, water_statistic_names
+from .billing_statistics import billing_statistics, compatible_billing_extension
+from .models import Invoice, Payment
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,6 +90,57 @@ class WaterStatistics:
                 "name": names[sid],
                 "mean_type": StatisticMeanType.NONE, "has_sum": True,
                 "unit_class": VolumeConverter.UNIT_CLASS, "unit_of_measurement": "m³",
+            }, rows)
+            saved[key] = serial
+            await self.store.async_save(saved)
+
+
+class BillingStatistics(WaterStatistics):
+    """Separate, opt-in account-level invoice and payment histories."""
+
+    def __init__(self, hass, entry, coordinator):
+        super().__init__(hass, entry, coordinator)
+        self.store = Store(hass, 1, "wodnik_billing_statistics_" + entry.entry_id)
+
+    async def async_start(self):
+        if not self.entry.options.get("import_billing_statistics", False):
+            return
+        self.unsubscribe = self.coordinator.async_add_listener(self.schedule)
+        self.schedule()
+
+    async def _import(self):
+        saved = await self.store.async_load()
+        if saved is not None and not isinstance(saved, dict):
+            raise ValueError("Invalid billing statistics storage")
+        saved = saved or {}
+        now = datetime.now(timezone.utc)
+        for key, name, model in (
+            ("invoice_cost", "Wodnik – koszty według faktur", Invoice),
+            ("payments", "Wodnik – wpłaty", Payment),
+        ):
+            if self.stopped:
+                return
+            documents = self.coordinator.data["invoice_documents" if model is Invoice else "payment_documents"]
+            rows = billing_statistics(documents, now, model)
+            if not rows:
+                continue
+            statistic_id = f"wodnik:{self.entry.entry_id.lower()}_{key}"
+            serial = [{"start": row["start"].isoformat(), "state": row["state"], "sum": row["sum"]}
+                      for row in rows]
+            previous = saved.get(key, [])
+            if not compatible_billing_extension(previous, serial):
+                _LOGGER.warning("WODNIK_DIAG billing_statistics_history_changed")
+                continue
+            existing = await get_instance(self.hass).async_add_executor_job(
+                get_last_statistics, self.hass, 1, statistic_id, True, {"sum", "state"}
+            )
+            if existing.get(statistic_id) and not previous:
+                _LOGGER.warning("WODNIK_DIAG billing_statistics_existing_without_baseline")
+                continue
+            async_add_external_statistics(self.hass, {
+                "statistic_id": statistic_id, "source": "wodnik",
+                "name": name, "mean_type": StatisticMeanType.NONE, "has_sum": True,
+                "unit_class": None, "unit_of_measurement": "PLN",
             }, rows)
             saved[key] = serial
             await self.store.async_save(saved)
