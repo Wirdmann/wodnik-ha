@@ -37,3 +37,12 @@ def water_statistics(history: MeterHistory, now: datetime):
 def compatible_extension(previous, proposed):
     """Block removed or corrected historical points; never silently mix series."""
     return len(proposed) >= len(previous) and tuple(proposed[:len(previous)]) == tuple(previous)
+
+
+def water_statistic_names(services):
+    """Human-readable labels; numbering uses all detected meters, not only imported ones."""
+    meters = sorted(sid for sid, detail in services.items() if detail.get("meter") is not None)
+    return {
+        sid: "Wodnik – zużycie wody" + (f" {index}" if len(meters) > 1 else "")
+        for index, sid in enumerate(meters, 1)
+    }
