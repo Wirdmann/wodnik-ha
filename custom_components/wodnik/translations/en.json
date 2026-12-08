@@ -79,7 +79,8 @@
           "statistics": {
             "name": "Historical statistics",
             "data": {
-              "import_statistics": "Import consumption statistics to Recorder (experimental)"
+              "import_statistics": "Import consumption statistics to Recorder (experimental)",
+              "import_billing_statistics": "Import invoice and payment history to Recorder (experimental)"
             }
           }
         }
