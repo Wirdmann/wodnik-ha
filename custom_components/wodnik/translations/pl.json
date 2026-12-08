@@ -79,7 +79,8 @@
           "statistics": {
             "name": "Statystyki historyczne",
             "data": {
-              "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)"
+              "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)",
+              "import_billing_statistics": "Import historii faktur i wpłat do Recorder (eksperymentalny)"
             }
           }
         }
