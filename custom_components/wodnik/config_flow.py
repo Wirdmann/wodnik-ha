@@ -106,7 +106,7 @@ OPTION_GROUPS = {
     "reading": (CONF_READING_REMINDER, CONF_READING_DAY, CONF_READING_TIME,
                 CONF_READING_REPEAT, CONF_READING_STOP),
     "notices": ("notify_notices", "notice_failure", "notice_planned", "notice_terms"),
-    "statistics": ("import_statistics",),
+    "statistics": ("import_statistics", "import_billing_statistics"),
 }
 
 
@@ -202,7 +202,7 @@ class WodnikOptionsFlow(OptionsFlowWithReload):
                 vol.Optional("notice_terms", default=defaults.get("notice_terms", "")):
                     selector.TextSelector(selector.TextSelectorConfig()),
             },
-            "statistics": {toggle("import_statistics"): bool},
+            "statistics": {toggle("import_statistics"): bool, toggle("import_billing_statistics"): bool},
         }
         schema = vol.Schema({
             vol.Required(group): section(vol.Schema(items), {"collapsed": group != "general"})
