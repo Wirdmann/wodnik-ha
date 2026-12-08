@@ -80,7 +80,8 @@
             "name": "Statystyki historyczne",
             "data": {
               "import_statistics": "Import statystyk zużycia do Recorder (eksperymentalny)",
-              "import_billing_statistics": "Import historii faktur i wpłat do Recorder (eksperymentalny)"
+              "import_billing_statistics": "Import historii faktur i wpłat do Recorder (eksperymentalny)",
+              "import_analysis_statistics": "Import miesięcznych analiz kosztów IBO do Recorder (eksperymentalny)"
             }
           }
         }
@@ -199,6 +200,24 @@
       },
       "days_until_due": {
         "name": "Dni do najbliższego terminu płatności"
+      },
+      "cost_previous_month_water": {
+        "name": "Koszty wody według IBO – poprzedni miesiąc"
+      },
+      "cost_previous_month_sewage": {
+        "name": "Koszty ścieków według IBO – poprzedni miesiąc"
+      },
+      "cost_previous_month_fixed": {
+        "name": "Opłaty stałe według IBO – poprzedni miesiąc"
+      },
+      "cost_year_water": {
+        "name": "Koszty wody według IBO – bieżący rok"
+      },
+      "cost_year_sewage": {
+        "name": "Koszty ścieków według IBO – bieżący rok"
+      },
+      "cost_year_fixed": {
+        "name": "Opłaty stałe według IBO – bieżący rok"
       }
     },
     "binary_sensor": {
